@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ক্রিকেট নিলাম (লাইভ)</title>
+<style>
+body{margin:0 auto;max-width:520px;padding:12px;font:16px/1.5 system-ui,sans-serif;background:#101712;color:#eee}
+input,select,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:4px 0;border-radius:8px;border:1px solid #888}
+button{background:linear-gradient(#1a9c55,#12713c);color:#fff;border:0;font-weight:700}
+body>h2:first-child{text-align:center;color:#ffd54a}
+h3{color:#ffd54a;border-bottom:1px solid #2c4a37}
+#live{text-align:center}#live h2{font-size:2rem;margin:8px 0}
+#time{text-align:center;color:#ff8a65}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:#1b2a20;border-radius:12px;padding:10px 12px;margin:8px 0}
+</style>
+</head>
+<body>
+<h2>ক্রিকেট নিলাম</h2>
+<p id="msg">সংযোগ হচ্ছে…</p>
+<div id="live"></div>
+<h2 id="time"></h2>
+<div id="bidbox"><select id="me"></select><div class="grid" id="bids"></div></div>
+<h3>টিম</h3><div id="teams"></div>
+<h3>প্লেয়ার</h3><div id="players"></div>
+<div id="admin" hidden>
+<h3>অ্যাডমিন</h3>
+<p>বিড বাটন (কমা দিয়ে লিখুন, ইংরেজি সংখ্যায়)</p><input id="inc" placeholder="যেমন: 500,1000,2000,5000"><button onclick="setInc()">বাটন সেভ করুন</button>
+<input id="tn" placeholder="টিমের নাম"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button>
+<input id="pn" placeholder="প্লেয়ারের নাম"><select id="pr"><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select><input id="pb" type="number" placeholder="শুরুর দাম"><button onclick="addPlayer()">প্লেয়ার যোগ করুন</button>
+<button onclick="if(this.dataset.a){change(function(d){d.teams=[];d.players=[];d.cur=null});delete this.dataset.a;this.textContent='সব মুছুন'}else{this.dataset.a=1;this.textContent='নিশ্চিত? আবার চাপুন'}">সব মুছুন</button>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+var admin=location.hash==='#admin',D={},offset=0,ref;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function now(){return Date.now()+offset}
+function say(t){$('msg').textContent=t}
+function change(fn){
+  var err='';
+  ref.transaction(function(d){
+    if(d===null)d={};
+    d.teams=d.teams||[];d.players=d.players||[];
+    err=fn(d)||'';
+    return d;
+  },function(e){say(e?'সেভ হয়নি: '+e.message:err)});
+}
+function render(){
+  var T=D.teams||[],P=D.players||[],c=D.cur,mine=$('me').value;
+  $('live').innerHTML=c?'<h2>'+esc(P[c.i].name)+': '+c.bid+'</h2><p>'+(c.lead>=0?'এগিয়ে: '+esc(T[c.lead].name):'বিড নেই')+'</p>'+(admin?'<button onclick="sold()">বিক্রি হলো</button><button onclick="cancel()">বাতিল</button>':''):'<p>নিলাম শুরুর অপেক্ষা…</p>';
+  $('me').innerHTML='<option value="">আপনার টিম বাছুন</option>'+T.map(function(t,i){return '<option value="'+i+'">'+esc(t.name)+'</option>'}).join('');
+  $('me').value=T[mine]?mine:'';
+  $('bids').innerHTML=(D.incs||[10,100,1000,5000]).map(function(x){return '<button onclick="raise('+Number(x)+')">+'+Number(x).toLocaleString('en-IN')+'</button>'}).join('');
+  $('bidbox').hidden=!c;
+  $('teams').innerHTML=T.map(function(t){var got=P.filter(function(p){return p.team===t.name});return '<div class="card"><b>'+esc(t.name)+'</b><br>বাকি '+t.left+' · কেনা '+got.length+' জন'+got.map(function(p){return '<br>• '+esc(p.name)+' ('+p.price+')'}).join('')+'</div>'}).join('');
+  $('players').innerHTML=P.map(function(p,i){return '<div class="card">'+esc(p.name)+' ['+esc(p.role)+']'+(p.team?' → '+esc(p.team)+' ('+p.price+')':' (দাম '+p.base+')'+(admin&&!c?'<button onclick="start('+i+')">নিলামে তুলুন</button>':''))+'</div>'}).join('');
+}
+function setInc(){var a=$('inc').value.split(/[,\s]+/).filter(Boolean).map(Number);if(!a.length||a.length>8||!a.every(function(x){return x>0}))return say('১ থেকে ৮টি সংখ্যা দিন, কমা দিয়ে');change(function(d){d.incs=a;return 'বাটন সেভ হয়েছে'})}
+function addTeam(){var n=$('tn').value.trim(),b=Number($('tb').value);if(!n||!(b>0))return say('নাম ও বাজেট দিন');change(function(d){d.teams.push({name:n,left:b})});$('tn').value=''}
+function addPlayer(){var n=$('pn').value.trim(),b=Number($('pb').value),r=$('pr').value;if(!n||!(b>0))return say('নাম ও দাম দিন');change(function(d){d.players.push({name:n,base:b,role:r})});$('pn').value=''}
+function start(i){change(function(d){if(!d.cur&&d.players[i])d.cur={i:i,bid:d.players[i].base,lead:-1,end:now()+30000}})}
+function raise(x){
+  var v=$('me').value;if(v==='')return say('আগে টিম বাছুন');
+  var m=Number(v),seen=D.cur&&D.cur.bid;
+  change(function(d){var c=d.cur;if(!c)return;
+    if(now()>c.end)return 'সময় শেষ';
+    if(c.bid!==seen)return 'দাম বদলে গেছে, আবার চাপুন';
+    if(c.lead===m)return 'আপনিই এগিয়ে আছেন';
+    var a=c.bid+x;if(!d.teams[m]||a>d.teams[m].left)return 'বাজেটে কুলাবে না';
+    c.bid=a;c.lead=m;c.end=now()+30000});
+}
+function sold(){change(function(d){var c=d.cur;if(!c)return;if(!(c.lead>=0))return 'কোনো বিড নেই';var t=d.teams[c.lead],p=d.players[c.i];t.left-=c.bid;p.team=t.name;p.price=c.bid;d.cur=null})}
+function cancel(){change(function(d){d.cur=null})}
+try{
+  firebase.initializeApp({databaseURL:'https://cricket--auction-16895-default-rtdb.asia-southeast1.firebasedatabase.app'});
+  var db=firebase.database();ref=db.ref('auction');
+  $('admin').hidden=!admin;
+  db.ref('.info/serverTimeOffset').on('value',function(s){offset=s.val()||0});
+  db.ref('.info/connected').on('value',function(s){say(s.val()?'লাইভ ✅':'সংযোগ হচ্ছে…')});
+  ref.on('value',function(s){D=s.val()||{};render()},function(e){say('ডেটা পড়া যাচ্ছে না: '+e.message)});
+  setInterval(function(){var c=D.cur,l=c?Math.ceil((c.end-now())/1000):0;$('time').textContent=!c?'':l>0?'সময়: '+l+' সেকেন্ড':'সময় শেষ!'},250);
+}catch(e){say('ত্রুটি: '+e.message)}
+</script>
+</body>
+</html>

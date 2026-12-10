@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- RULES
+{"rules":{"auction":{
+".read":"auth != null",
+".write":"auth != null && auth.token.email === 'admin@auction.com'",
+"cur":{".write":"auth != null && data.exists() && newData.exists() && newData.child('i').val() === data.child('i').val() && now <= data.child('end').val() && newData.child('end').val() <= now + 35000 && newData.child('bid').isNumber() && newData.child('bid').val() > data.child('bid').val() && newData.child('lead').isString() && root.child('auction/teams/' + newData.child('lead').val() + '/email').val() === auth.token.email && newData.child('bid').val() <= root.child('auction/teams/' + newData.child('lead').val() + '/left').val()"}
+}}}
+-->
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ক্রিকেট নিলাম (লাইভ)</title>
+<style>
+body{margin:0 auto;max-width:520px;padding:12px;font:16px/1.5 system-ui,sans-serif;background:#101712;color:#eee}
+input,select,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:4px 0;border-radius:8px;border:1px solid #888}
+button{background:linear-gradient(#1a9c55,#12713c);color:#fff;border:0;font-weight:700}
+body>h2:first-child{text-align:center;color:#ffd54a}
+h3{color:#ffd54a;border-bottom:1px solid #2c4a37}
+#live{text-align:center}#live h2{font-size:2rem;margin:8px 0}
+#time{text-align:center;color:#ff8a65}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:#1b2a20;border-radius:12px;padding:10px 12px;margin:8px 0}
+</style>
+</head>
+<body>
+<h2>ক্রিকেট নিলাম <small>(v5)</small></h2>
+<p id="msg">সংযোগ হচ্ছে…</p>
+<div id="login"><input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড"><button id="go" onclick="doLogin()">লগইন</button><p id="lm" style="color:#ffd54a"></p></div>
+<div id="app" hidden><p id="who"></p><button onclick="firebase.auth().signOut().then(function(){location.reload()})">লগআউট</button>
+<div id="live"></div>
+<h2 id="time"></h2>
+<div id="bidbox"><div class="grid" id="bids"></div></div>
+<h3>টিম</h3><div id="teams"></div>
+<h3>প্লেয়ার</h3><div id="players"></div>
+<div id="admin" hidden>
+<h3>অ্যাডমিন</h3>
+<p>বিড বাটন (কমা দিয়ে লিখুন, ইংরেজি সংখ্যায়)</p><input id="inc" placeholder="যেমন: 500,1000,2000,5000"><button onclick="setInc()">বাটন সেভ করুন</button>
+<input id="tn" placeholder="টিমের নাম"><input id="te" type="email" placeholder="টিমের ইমেইল"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button>
+<input id="pn" placeholder="প্লেয়ারের নাম"><select id="pr"><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select><input id="pb" type="number" placeholder="শুরুর দাম"><button onclick="addPlayer()">প্লেয়ার যোগ করুন</button>
+<button onclick="if(this.dataset.a){change(function(d){d.teams=[];d.players=[];d.cur=null});delete this.dataset.a;this.textContent='সব মুছুন'}else{this.dataset.a=1;this.textContent='নিশ্চিত? আবার চাপুন'}">সব মুছুন</button>
+</div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+var admin=false,D={},offset=0,ref,curRef,email='';
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function now(){return Date.now()+offset}
+function say(t){$('msg').textContent=t}
+function change(fn){
+  var err='';
+  ref.transaction(function(d){
+    if(d===null)d={};
+    d.teams=d.teams||[];d.players=d.players||[];
+    err=fn(d)||'';
+    return d;
+  },function(e){say(e?'সেভ হয়নি: '+e.message:err)});
+}
+function render(){
+  var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();
+  $('live').innerHTML=c?'<h2>'+esc(P[c.i].name)+': '+c.bid+'</h2><p>'+(c.lead>=0?'এগিয়ে: '+esc(T[c.lead].name):'বিড নেই')+'</p>'+(admin?'<button onclick="sold()">বিক্রি হলো</button><button onclick="cancel()">বাতিল</button>':''):'<p>নিলাম শুরুর অপেক্ষা…</p>';
+  $('who').textContent=admin?'আপনি অ্যাডমিন':T[mine]?'আপনার টিম: '+T[mine].name:'এই ইমেইলে কোনো টিম নেই';
+  $('bids').innerHTML=(D.incs||[10,100,1000,5000]).map(function(x){return '<button onclick="raise('+Number(x)+')">+'+Number(x).toLocaleString('en-IN')+'</button>'}).join('');
+  $('bidbox').hidden=!c||!T[mine];
+  $('teams').innerHTML=T.map(function(t){var got=P.filter(function(p){return p.team===t.name});return '<div class="card"><b>'+esc(t.name)+'</b><br>বাকি '+t.left+' · কেনা '+got.length+' জন'+got.map(function(p){return '<br>• '+esc(p.name)+' ('+p.price+')'}).join('')+'</div>'}).join('');
+  $('players').innerHTML=P.map(function(p,i){return '<div class="card">'+esc(p.name)+' ['+esc(p.role)+']'+(p.team?' → '+esc(p.team)+' ('+p.price+')':' (দাম '+p.base+')'+(admin&&!c?'<button onclick="start('+i+')">নিলামে তুলুন</button>':''))+'</div>'}).join('');
+}
+function setInc(){var a=$('inc').value.split(/[,\s]+/).filter(Boolean).map(Number);if(!a.length||a.length>8||!a.every(function(x){return x>0}))return say('১ থেকে ৮টি সংখ্যা দিন, কমা দিয়ে');change(function(d){d.incs=a;return 'বাটন সেভ হয়েছে'})}
+function addTeam(){var n=$('tn').value.trim(),b=Number($('tb').value),m=$('te').value.trim().toLowerCase();if(!n||!(b>0)||!m)return say('নাম, ইমেইল ও বাজেট দিন');change(function(d){d.teams.push({name:n,left:b,email:m})});$('tn').value='';$('te').value=''}
+function addPlayer(){var n=$('pn').value.trim(),b=Number($('pb').value),r=$('pr').value;if(!n||!(b>0))return say('নাম ও দাম দিন');change(function(d){d.players.push({name:n,base:b,role:r})});$('pn').value=''}
+function start(i){change(function(d){if(!d.cur&&d.players[i])d.cur={i:i,bid:d.players[i].base,lead:-1,end:now()+30000}})}
+function myTeam(){var i=(D.teams||[]).findIndex(function(t){return t.email===email});return i<0?'':String(i)}
+function raise(x){
+  var m=myTeam(),seen=D.cur&&D.cur.bid,t=(D.teams||[])[m],err='';
+  if(!t)return say('আপনার টিম নেই');
+  curRef.transaction(function(c){
+    if(!c)return c;
+    err=now()>c.end?'সময় শেষ':c.bid!==seen?'দাম বদলে গেছে, আবার চাপুন':c.lead===m?'আপনিই এগিয়ে আছেন':c.bid+x>t.left?'বাজেটে কুলাবে না':'';
+    if(err)return;
+    c.bid+=x;c.lead=m;c.end=now()+30000;return c;
+  },function(e){say(e?'বিড হয়নি: '+e.message:err||'লাইভ ✅')});
+}
+function lm(t){$('lm').textContent=t}
+function doLogin(){
+  lm('চেষ্টা হচ্ছে…');
+  var slow=setTimeout(function(){lm('সাড়া আসছে না। ইন্টারনেট দেখুন, পেজ রিফ্রেশ করুন।')},15000);
+  try{
+    firebase.auth().signInWithEmailAndPassword($('em').value.trim(),$('pw').value)
+      .then(function(){clearTimeout(slow);lm('লগইন হয়েছে')})
+      .catch(function(e){clearTimeout(slow);lm('লগইন হয়নি: '+e.code)});
+  }catch(e){clearTimeout(slow);lm('ত্রুটি: '+e.message)}
+}
+window.onerror=function(m){say('ত্রুটি: '+m)};
+function sold(){change(function(d){var c=d.cur;if(!c)return;if(!(c.lead>=0))return 'কোনো বিড নেই';var t=d.teams[c.lead],p=d.players[c.i];t.left-=c.bid;p.team=t.name;p.price=c.bid;d.cur=null})}
+function cancel(){change(function(d){d.cur=null})}
+try{
+  firebase.initializeApp({databaseURL:'https://cricket--auction-16895-default-rtdb.asia-southeast1.firebasedatabase.app'});
+  var db=firebase.database();ref=db.ref('auction');curRef=db.ref('auction/cur');
+  db.ref('.info/serverTimeOffset').on('value',function(s){offset=s.val()||0});
+  db.ref('.info/connected').on('value',function(s){say(s.val()?'লাইভ ✅':'সংযোগ হচ্ছে…')});
+  firebase.auth().onAuthStateChanged(function(u){
+    if(!u){say('লগইন করুন');return}
+    email=u.email;admin=email==='admin@auction.com';
+    $('login').hidden=true;$('app').hidden=false;$('admin').hidden=!admin;say('লাইভ ✅');
+    ref.on('value',function(s){D=s.val()||{};render()},function(e){say('ডেটা পড়া যাচ্ছে না: '+e.message)});
+  });
+  setInterval(function(){var c=D.cur,l=c?Math.ceil((c.end-now())/1000):0;$('time').textContent=!c?'':l>0?'সময়: '+l+' সেকেন্ড':'সময় শেষ!'},250);
+}catch(e){say('ত্রুটি: '+e.message)}
+</script>
+</body>
+</html>

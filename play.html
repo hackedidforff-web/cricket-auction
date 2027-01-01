@@ -78,6 +78,7 @@ textarea{font:inherit;width:100%;padding:10px;border-radius:10px;background:#0a1
 <p>প্রতি টিমে সর্বোচ্চ প্লেয়ার (০ দিলে সীমা নেই)</p><input id="mx" type="number" placeholder="যেমন: 11"><button onclick="setMax()">সীমা সেভ করুন</button></details>
 <details><summary>অনেক প্লেয়ার একসাথে যোগ</summary><p>প্রতি লাইনে: নাম, দাম (দাম না দিলে ক্যাটাগরির বেস প্রাইস)। ক্যাটাগরি ও ধরন উপরের প্লেয়ার ফর্ম থেকে নেওয়া হবে।</p><textarea id="bulk" rows="6"></textarea><button onclick="addMany()">সবাইকে যোগ করুন</button></details>
 <details><summary>প্রতি টিমে কমপক্ষে প্লেয়ার</summary><input id="mn" type="number" placeholder="যেমন: 11"><button onclick="setMin()">সেভ করুন</button></details>
+<details><summary>অধিনায়ক ও আইকন প্লেয়ার</summary><select id="xp"></select><select id="xt"></select><select id="xk"><option>অধিনায়ক</option><option>আইকন</option></select><input id="xv" type="number" placeholder="দাম (ফাঁকা রাখলে ০)"><button onclick="assign()">টিমে বসান</button><div id="xl"></div></details>
 <details><summary>ক্যাটাগরির বেস প্রাইস</summary><input id="bp0" type="number" placeholder="ক্যাটাগরি A+ এর বেস প্রাইস"><input id="bp1" type="number" placeholder="ক্যাটাগরি A এর বেস প্রাইস"><input id="bp2" type="number" placeholder="ক্যাটাগরি B এর বেস প্রাইস"><input id="bp3" type="number" placeholder="ক্যাটাগরি C এর বেস প্রাইস"><button onclick="setBase()">দাম সেভ করুন</button></details>
 <details><summary>টিম যোগ করুন</summary><button onclick="invite()">মালিকদের লিংক পাঠান</button><button onclick="inviteViewers()">দর্শকদের লিংক পাঠান</button><input id="tn" placeholder="টিমের নাম"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button></details>
 <details open><summary>প্লেয়ার যোগ করুন</summary><input id="pn" placeholder="প্লেয়ারের নাম"><p>ছবি (না দিলেও চলবে)</p><input id="ph" type="file" accept="image/*"><select id="pr"><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select><select id="pc"><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option></select><input id="pb" type="number" placeholder="শুরুর দাম"><button onclick="addPlayer()">প্লেয়ার যোগ করুন</button></details>
@@ -104,7 +105,7 @@ function change(fn){
     return d;
   },function(e){say(e?'সেভ হয়নি: '+e.message:err)});
 }
-function render(){draw();deco();group();extras()}
+function render(){draw();deco();group();extras();presets()}
 var KINDS=[[/sultan/i,'#7b3fc4','<path d="M25 68L20 34l18 14 12-22 12 22 18-14-5 34z"/>'],
 [/bl?[au]ster/i,'#e8641c','<path d="M56 18L28 56h18l-6 28 32-42H52z"/>'],
 [/titan/i,'#1f6fd1','<path d="M16 72l24-42 10 17 10-17 24 42z"/>'],
@@ -214,6 +215,22 @@ function saveImage(){var P=D.players||[],rows=[];
   g.fillStyle='#ffcf4a';g.font='bold 44px sans-serif';g.fillText('ক্রিকেট নিলামের ফলাফল',40,75);
   rows.forEach(function(r,i){var y=120+i*52;if(r.h){g.fillStyle=r.c;g.fillRect(25,y,850,46)}g.fillStyle='#fff';g.font=(r.h?'bold ':'')+'30px sans-serif';g.fillText(r.x,45,y+34,820)});
   var a=document.createElement('a');a.href=v.toDataURL('image/png');a.download='auction-result.png';document.body.appendChild(a);a.click();a.remove()}
+function assign(){var n=$('xp').value,tn=$('xt').value,k=$('xk').value,v=Number($('xv').value||0);if(!n||!tn||!(v>=0))return say('প্লেয়ার, টিম ও সঠিক দাম দিন');
+  change(function(d){var p=d.players.find(function(p){return p.name===n}),t=d.teams.find(function(t){return t.name===tn});
+    if(!p||!t||p.team||(d.cur&&d.players[d.cur.i]===p))return 'এই প্লেয়ার এখন বসানো যাবে না';
+    if(k==='অধিনায়ক'&&d.players.some(function(q){return q.team===tn&&q.tag===k}))return 'এই টিমের অধিনায়ক আগে থেকেই আছে';
+    if(full(d,t))return 'টিমের স্কোয়াড পূর্ণ';if(v>t.left)return 'বাজেটে কুলাবে না';
+    t.left-=v;p.team=tn;p.price=v;p.tag=k;delete p.unsold;$('xv').value='';return k+' বসানো হয়েছে'})}
+function unassign(n){if(!confirm(n+' কে টিম থেকে সরাবেন?'))return;change(function(d){var p=d.players.find(function(p){return p.name===n});if(!p||!p.tag)return;
+  var t=d.teams.find(function(t){return t.name===p.team});if(t)t.left+=p.price;delete p.team;delete p.price;delete p.tag;return 'সরানো হয়েছে'})}
+function fill(el,first,list){var v=el.value;el.textContent='';el.add(new Option(first,''));list.forEach(function(x){el.add(new Option(x,x))});el.value=list.indexOf(v)<0?'':v}
+function presets(){var P=D.players||[],T=D.teams||[];
+  fill($('xp'),'প্লেয়ার বেছে নিন',P.filter(function(p){return !p.team}).map(function(p){return p.name}));
+  fill($('xt'),'টিম বেছে নিন',T.map(function(t){return t.name}));
+  $('xl').textContent='';
+  P.forEach(function(p){if(!p.tag||!p.team)return;var b=document.createElement('button');b.className='del';b.textContent=p.tag+': '+p.name+' ('+p.team+') — সরান';b.onclick=function(){unassign(p.name)};$('xl').appendChild(b)});
+  T.forEach(function(t,i){var card=$('teams').children[i];if(!card)return;card.querySelectorAll('.squad span').forEach(function(e){
+    var q=P.find(function(p){return p.tag&&p.team===t.name&&e.textContent==='• '+p.name+' ('+p.price+')'});if(q)e.append(q.tag==='অধিনায়ক'?' © অধিনায়ক':' ⭐ আইকন')})})}
 function draw(){
   effects();
   var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();
@@ -250,7 +267,7 @@ function invite(){location.href='https://wa.me/?text='+encodeURIComponent('ক�
 function delTeam(i){var t=(D.teams||[])[i];if(!t)return;if(!confirm(t.name+' টিম মুছবেন? এই টিমের কেনা প্লেয়াররা আবার অবিক্রিত হবে।'))return;change(function(d){
   if(d.cur)return 'নিলাম চলাকালে মোছা যাবে না';
   var x=d.teams[i];if(!x||x.name!==t.name)return 'তালিকা বদলেছে, আবার চেষ্টা করুন';
-  d.players.forEach(function(p){if(p.team===x.name){delete p.team;delete p.price}});
+  d.players.forEach(function(p){if(p.team===x.name){delete p.team;delete p.price;delete p.tag}});
   d.teams.splice(i,1);return 'টিম মোছা হয়েছে'})}
 function delPlayer(i){var q=(D.players||[])[i];if(!q)return;if(!confirm(q.name+' কে মুছবেন? বিক্রি হয়ে থাকলে টাকা টিমে ফেরত যাবে।'))return;change(function(d){
   if(d.cur)return 'নিলাম চলাকালে মোছা যাবে না';
@@ -290,7 +307,7 @@ function doLogin(){
   }catch(e){clearTimeout(slow);lm('ত্রুটি: '+e.message)}
 }
 window.onerror=function(m){say('ত্রুটি: '+m)};
-function sold(){change(function(d){var c=d.cur;if(!c)return;if(!(c.lead>=0))return 'কোনো বিড নেই';var t=d.teams[c.lead],p=d.players[c.i];if(full(d,t))return 'এই টিমের স্কোয়াড পূর্ণ';t.left-=c.bid;p.team=t.name;p.price=c.bid;delete p.unsold;d.last={n:p.name,team:t.name,price:c.bid,at:now()};d.cur=null})}
+function sold(){change(function(d){var c=d.cur;if(!c)return;if(!(c.lead>=0))return 'কোনো বিড নেই';var t=d.teams[c.lead],p=d.players[c.i];if(full(d,t))return 'এই টিমের স্কোয়াড পূর্ণ';t.left-=c.bid;p.team=t.name;p.price=c.bid;delete p.unsold;delete p.tag;d.last={n:p.name,team:t.name,price:c.bid,at:now()};d.cur=null})}
 function unsold(){change(function(d){var c=d.cur;if(!c)return;if(c.lead>=0)return 'বিড আছে, অবিক্রিত করা যাবে না';d.players[c.i].unsold=true;d.cur=null;return 'অবিক্রিত রাখা হলো'})}
 function undo(){var l=D.last;if(!l||!confirm(l.n+' → '+l.team+' ('+l.price+') বিক্রি ফেরাবেন?'))return;change(function(d){
   if(d.cur)return 'নিলাম চলাকালে ফেরানো যাবে না';

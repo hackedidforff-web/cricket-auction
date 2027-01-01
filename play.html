@@ -64,14 +64,14 @@ nav button{box-shadow:none;background:none}
 </section>
 <section class="tab" hidden><h3>টিম</h3><div id="teams"></div></section>
 <section class="tab" hidden><h3>বিক্রির ফলাফল</h3><div id="results"></div><button onclick="share()">ফলাফল WhatsApp-এ পাঠান</button></section>
-<section class="tab" hidden><h3>প্লেয়ার</h3><div id="players"></div></section>
+<section class="tab" hidden><h3>প্লেয়ার</h3><div class="row"><select id="fc" onchange="render()"><option value="">সব ক্যাটাগরি</option><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option></select><select id="fr" onchange="render()"><option value="">সব ধরন</option><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select></div><div id="players"></div></section>
 <section class="tab" hidden><div id="admin" hidden>
 <details><summary>নিলামের সেটিং</summary>
 <p>বিড বাটন (কমা দিয়ে লিখুন, ইংরেজি সংখ্যায়)</p><input id="inc" placeholder="যেমন: 500,1000,2000,5000"><button onclick="setInc()">বাটন সেভ করুন</button>
 <p>টাইমার (সেকেন্ড, ১০ থেকে ৩০০)</p><input id="sec" type="number" placeholder="30"><button onclick="setSec()">টাইমার সেভ করুন</button>
 <p>প্রতি টিমে সর্বোচ্চ প্লেয়ার (০ দিলে সীমা নেই)</p><input id="mx" type="number" placeholder="যেমন: 11"><button onclick="setMax()">সীমা সেভ করুন</button></details>
 <details><summary>টিম যোগ করুন</summary><button onclick="invite()">মালিকদের লিংক পাঠান</button><button onclick="inviteViewers()">দর্শকদের লিংক পাঠান</button><input id="tn" placeholder="টিমের নাম"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button></details>
-<details open><summary>প্লেয়ার যোগ করুন</summary><input id="pn" placeholder="প্লেয়ারের নাম"><p>ছবি (না দিলেও চলবে)</p><input id="ph" type="file" accept="image/*"><select id="pr"><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select><input id="pb" type="number" placeholder="শুরুর দাম"><button onclick="addPlayer()">প্লেয়ার যোগ করুন</button></details>
+<details open><summary>প্লেয়ার যোগ করুন</summary><input id="pn" placeholder="প্লেয়ারের নাম"><p>ছবি (না দিলেও চলবে)</p><input id="ph" type="file" accept="image/*"><select id="pr"><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select><select id="pc"><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option></select><input id="pb" type="number" placeholder="শুরুর দাম"><button onclick="addPlayer()">প্লেয়ার যোগ করুন</button></details>
 <button class="del" onclick="if(this.dataset.a){change(function(d){d.teams=[];d.players=[];d.cur=null;d.last=null});delete this.dataset.a;this.textContent='সব মুছুন'}else{this.dataset.a=1;this.textContent='নিশ্চিত? আবার চাপুন'}">সব মুছুন</button>
 </div></section>
 <nav><button class="on" onclick="tab(0)">নিলাম</button><button onclick="tab(1)">টিম</button><button onclick="tab(2)">ফলাফল</button><button onclick="tab(3)">প্লেয়ার</button><button id="navad" onclick="tab(4)" hidden>অ্যাডমিন</button></nav>
@@ -95,7 +95,7 @@ function change(fn){
     return d;
   },function(e){say(e?'সেভ হয়নি: '+e.message:err)});
 }
-function render(){draw();deco()}
+function render(){draw();deco();group()}
 var KINDS=[[/sultan/i,'#7b3fc4','<path d="M25 68L20 34l18 14 12-22 12 22 18-14-5 34z"/>'],
 [/bl?[au]ster/i,'#e8641c','<path d="M56 18L28 56h18l-6 28 32-42H52z"/>'],
 [/titan/i,'#1f6fd1','<path d="M16 72l24-42 10 17 10-17 24 42z"/>'],
@@ -144,6 +144,22 @@ function setLogo(name){
     img.src=URL.createObjectURL(f.files[0])};
   f.click();
 }
+function setCat(name,k){change(function(d){var p=d.players.find(function(p){return p.name===name});if(!p)return 'প্লেয়ার পাওয়া যায়নি';p.cat=k;return 'ক্যাটাগরি বদলানো হয়েছে'})}
+function group(){
+  var P=D.players||[],box=$('players'),cards=Array.from(box.children),fc=$('fc').value,fr=$('fr').value,shown=0;
+  box.textContent='';
+  ['A+','A','B','C',''].forEach(function(k){
+    var list=[];P.forEach(function(p,i){if((p.cat||'')===k&&(!fc||k===fc)&&(!fr||p.role===fr))list.push(i)});
+    if(!list.length)return;
+    var h=document.createElement('h3');h.textContent=(k?'ক্যাটাগরি '+k:'ক্যাটাগরি নেই')+' ('+list.length+' জন)';box.appendChild(h);
+    list.forEach(function(i){var card=cards[i];shown++;
+      if(admin){var q=document.createElement('select');[['','ক্যাটাগরি নেই'],['A+','ক্যাটাগরি A+'],['A','ক্যাটাগরি A'],['B','ক্যাটাগরি B'],['C','ক্যাটাগরি C']].forEach(function(o){q.add(new Option(o[1],o[0]))});q.value=P[i].cat||'';q.style.clear='both';q.onchange=function(){setCat(P[i].name,q.value)};card.appendChild(q)}
+      box.appendChild(card)});
+  });
+  if(!shown)box.textContent='কোনো প্লেয়ার নেই';
+  var c=D.cur,h2=$('live').querySelector('h2');
+  if(c&&h2&&P[c.i].cat){var t=document.createElement('p');t.textContent='ক্যাটাগরি '+P[c.i].cat+' · '+P[c.i].role;h2.after(t)}
+}
 function draw(){
   effects();
   var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();
@@ -187,8 +203,8 @@ function delPlayer(i){var q=(D.players||[])[i];if(!q)return;if(!confirm(q.name+'
 function secs(d){return d.secs||30}
 function setSec(){var n=Math.round(Number($('sec').value));if(!(n>=10&&n<=300))return say('১০ থেকে ৩০০ এর মধ্যে দিন');change(function(d){d.secs=n;return 'টাইমার সেভ হয়েছে'})}
 function pic(p,w){return p.photo&&p.photo.indexOf('data:image/')===0?'<img src="'+esc(p.photo)+'" width="'+w+'" style="border-radius:12px;vertical-align:middle">':''}
-function addPlayer(){var n=$('pn').value.trim(),b=Number($('pb').value),r=$('pr').value,f=$('ph').files&&$('ph').files[0];if(!n||!(b>0))return say('নাম ও দাম দিন');
-  function save(photo){change(function(d){if(d.players.some(function(p){return norm(p.name)===norm(n)}))return 'এই নামে প্লেয়ার আগে থেকেই আছে';d.players.push({name:n,base:b,role:r,photo:photo});$('pn').value='';$('ph').value='';return 'প্লেয়ার যোগ হয়েছে'})}
+function addPlayer(){var n=$('pn').value.trim(),b=Number($('pb').value),r=$('pr').value,k=$('pc').value,f=$('ph').files&&$('ph').files[0];if(!n||!(b>0))return say('নাম ও দাম দিন');
+  function save(photo){change(function(d){if(d.players.some(function(p){return norm(p.name)===norm(n)}))return 'এই নামে প্লেয়ার আগে থেকেই আছে';d.players.push({name:n,base:b,role:r,cat:k,photo:photo});$('pn').value='';$('ph').value='';return 'প্লেয়ার যোগ হয়েছে'})}
   if(!f)return save('');
   var img=new Image(),url=URL.createObjectURL(f);
   img.onload=function(){var k=Math.min(1,240/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);save(cv.toDataURL('image/jpeg',0.7))};

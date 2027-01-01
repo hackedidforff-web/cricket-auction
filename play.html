@@ -33,6 +33,20 @@ nav button{background:none;margin:0;padding:10px 2px;font-size:.9rem;opacity:.65
 #pop h1{font-size:4rem;color:var(--gold);margin:0;animation:in .5s ease-out}#pop p{font-size:1.6rem;margin:8px}
 @keyframes in{from{transform:scale(3);opacity:0}}
 @media (prefers-reduced-motion:reduce){#pop h1{animation:none}}
+body{background:radial-gradient(circle at 0 0,#2a6b8a55,transparent 45%),radial-gradient(circle at 100% 0,#2a6b8a55,transparent 45%),linear-gradient(#08131f,#0b2418) fixed}
+header{background:linear-gradient(135deg,#12314f,#0f3b28);border:1px solid #ffffff22;border-bottom:3px solid var(--gold);border-radius:0 0 22px 22px;margin:0 -14px;box-shadow:0 6px 20px #0008}
+header h1{letter-spacing:1px;text-shadow:0 3px 0 #0007}
+button{background:linear-gradient(180deg,#22a566,#12703f);box-shadow:0 3px 8px #0006}
+.grid button{background:linear-gradient(180deg,#ffe08a,#e0a21c);color:#231800}
+nav button{box-shadow:none;background:none}
+#live{border-color:var(--c,var(--line));box-shadow:0 0 24px -6px var(--c,#000);background:linear-gradient(160deg,color-mix(in srgb,var(--c,#1d6b4a) 35%,#10241c),#10241c)}
+#live h2{text-shadow:0 2px 10px #000a}
+.team{border:1px solid var(--c);border-left:8px solid var(--c);background:linear-gradient(120deg,color-mix(in srgb,var(--c) 45%,#101c18),#101c18 75%);box-shadow:0 5px 14px #0007}
+.card img.logo,img.logo{width:64px;height:64px;object-fit:contain}
+#pick button{background:linear-gradient(120deg,var(--c),#101c18);display:flex;align-items:center;gap:12px;text-align:left}
+#pick img.logo{width:52px;height:52px}
+#live img.logo,#pop img.logo{width:96px;height:96px;display:block;margin:6px auto}
+#pop{background:radial-gradient(circle,color-mix(in srgb,var(--c,#1d6b4a) 60%,#06100c),#06100c 75%)}
 </style>
 </head>
 <body>
@@ -79,7 +93,47 @@ function change(fn){
     return d;
   },function(e){say(e?'সেভ হয়নি: '+e.message:err)});
 }
-function render(){
+function render(){draw();deco()}
+var KINDS=[[/sultan/i,'#7b3fc4','<path d="M25 68L20 34l18 14 12-22 12 22 18-14-5 34z"/>'],
+[/bl?[au]ster/i,'#e8641c','<path d="M56 18L28 56h18l-6 28 32-42H52z"/>'],
+[/titan/i,'#1f6fd1','<path d="M16 72l24-42 10 17 10-17 24 42z"/>'],
+[/l[ea]ncer/i,'#c22f3c','<path d="M50 14l13 22-9 4v38h-8V40l-9-4z"/><path d="M28 74l44-40 4 5-44 40z"/>'],
+[/invincible|king|warrior/i,'#0f8f7e','<path d="M50 20l30 10c0 26-12 40-30 50-18-10-30-24-30-50z"/>']];
+var EXTRA=['#c99a12','#b53a86','#3a8f2e','#5566c9'];
+function look(t){
+  if(t.logo)return {c:t.color||'#1d6b4a',src:t.logo};
+  var k=KINDS.find(function(k){return k[0].test(t.name)}),h=0;
+  for(var i=0;i<t.name.length;i++)h=(h*31+t.name.charCodeAt(i))%997;
+  var c=k?k[1]:EXTRA[h%EXTRA.length],mark=k?k[2]:'<path d="M50 18l9 22 24 2-18 16 6 24-21-13-21 13 6-24-18-16 24-2z"/>';
+  return {c:c,src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 3l43 13v34c0 25-18 40-43 48C25 90 7 75 7 50V16z" fill="'+c+'" stroke="#ffd45c" stroke-width="5"/><g fill="#fff">'+mark+'</g></svg>')};
+}
+function logo(L){var i=document.createElement('img');i.className='logo';i.alt='';i.src=L.src;return i}
+function deco(){
+  var T=D.teams||[];
+  T.forEach(function(t,i){
+    var L=look(t),card=$('teams').children[i],btn=$('pick').children[i];
+    if(card){card.classList.add('team');card.style.setProperty('--c',L.c);card.insertBefore(logo(L),card.firstChild);
+      if(admin){var b=document.createElement('button');b.textContent='লোগো বদলান';b.onclick=function(){setLogo(t.name)};card.appendChild(b)}}
+    if(btn&&btn.tagName==='BUTTON'){btn.style.setProperty('--c',L.c);btn.insertBefore(logo(L),btn.firstChild)}
+  });
+  var c=D.cur,lead=c&&c.lead>=0&&T[c.lead],live=$('live');
+  if(lead){var L=look(lead);live.style.setProperty('--c',L.c);live.insertBefore(logo(L),live.firstChild)}else live.style.removeProperty('--c');
+  var l=D.last,w=l&&T.find(function(t){return t.name===l.team}),pop=$('pop');
+  if(w&&!pop.hidden&&!pop.querySelector('.logo')){var M=look(w);pop.style.setProperty('--c',M.c);pop.appendChild(logo(M))}
+}
+function setLogo(name){
+  var f=document.createElement('input');f.type='file';f.accept='image/*';
+  f.onchange=function(){var img=new Image();img.onload=function(){
+    var v=document.createElement('canvas');v.width=v.height=160;var g=v.getContext('2d'),k=160/Math.max(img.width,img.height),w=img.width*k,h=img.height*k;
+    g.drawImage(img,(160-w)/2,(160-h)/2,w,h);
+    var px=g.getImageData(0,0,160,160).data,r=0,gr=0,b=0,n=0;
+    for(var i=0;i<px.length;i+=4){var hi=Math.max(px[i],px[i+1],px[i+2]),lo=Math.min(px[i],px[i+1],px[i+2]),wt=px[i+3]>200?hi-lo:0;r+=px[i]*wt;gr+=px[i+1]*wt;b+=px[i+2]*wt;n+=wt}
+    var color=n?'rgb('+Math.round(r/n)+','+Math.round(gr/n)+','+Math.round(b/n)+')':'#1d6b4a',data=v.toDataURL('image/png');
+    change(function(d){var t=d.teams.find(function(t){return t.name===name});if(!t)return 'টিম পাওয়া যায়নি';t.logo=data;t.color=color;return 'লোগো বসানো হয়েছে'})};
+    img.src=URL.createObjectURL(f.files[0])};
+  f.click();
+}
+function draw(){
   effects();
   var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();
   $('live').innerHTML=c?pic(P[c.i],150)+'<h2>'+esc(P[c.i].name)+': '+c.bid+'</h2><p>'+(c.lead>=0?'এগিয়ে: '+esc(T[c.lead].name):'বিড নেই')+'</p>'+(admin?'<button onclick="sold()">বিক্রি হলো</button>'+(c.lead>=0?'':'<button onclick="unsold()">অবিক্রিত</button>')+'<button onclick="cancel()">বাতিল</button>':''):'<p>নিলাম শুরুর অপেক্ষা…</p>'+(admin&&D.last?'<button class="del" onclick="undo()">শেষ বিক্রি ফেরান</button>':'');

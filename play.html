@@ -53,6 +53,33 @@ nav button{box-shadow:none;background:none}
 body.tv{max-width:none;padding-bottom:10px}.tv header,.tv nav,.tv #msg,.tv .bar,.tv #bidbox,.tv #hist{display:none!important}
 .tv #live img{width:min(70vw,45vh)}.tv #live img.logo{width:14vmin}.tv #live h2{font-size:9vmin}.tv #live p{font-size:5vmin}.tv #time{font-size:7vmin}
 textarea{font:inherit;width:100%;padding:10px;border-radius:10px;background:#0a1812;color:var(--text);border:1px solid var(--line)}
+header{position:relative;overflow:hidden;padding:20px 0 16px}
+header::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(90deg,transparent,#ffffff40,transparent);transform:skewX(-20deg);animation:shine 4s infinite}
+header h1{font-size:2rem;background:linear-gradient(180deg,#fff3c4,#ffb81f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 2px #0009)}
+@keyframes shine{60%,100%{left:120%}}
+#live{position:relative;border-width:2px;border-radius:24px;padding:18px 14px}
+#live>img:not(.logo){border:4px solid var(--gold);box-shadow:0 0 0 6px #0005,0 10px 26px #000a}
+#live h2{background:#0006;border-radius:16px;padding:8px;border:1px solid #ffcf4a66}
+#time{background:#0007;border:2px solid var(--gold);border-radius:40px;width:fit-content;margin:10px auto;padding:4px 22px;font-weight:700}
+#time.hot{border-color:#ff6b6b;animation:beat .6s infinite}
+#bids button{border-radius:50px;padding:20px;letter-spacing:2px;animation:glow 1.4s infinite}
+@keyframes beat{50%{transform:scale(1.1)}}
+@keyframes glow{50%{box-shadow:0 0 28px 6px #ffcf4a99}}
+button{transition:transform .1s}button:active{transform:scale(.96)}
+.card,details{border-radius:18px;box-shadow:0 6px 16px #0006}
+h3{border-left:5px solid var(--gold);padding-left:10px}
+.team{position:relative;overflow:hidden}
+.team::after{content:"";position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;background:var(--c);opacity:.18;pointer-events:none}
+.card img.logo,#pick img.logo,#live img.logo,#pop img.logo{border-radius:14px;filter:drop-shadow(0 4px 6px #000a)}
+nav{border-radius:22px 22px 0 0;box-shadow:0 -6px 20px #0009;background:#07140eee}
+nav button::before{display:block;font-size:1.4rem;line-height:1.5}
+nav button:nth-child(1)::before{content:"🔨"}nav button:nth-child(2)::before{content:"🛡️"}nav button:nth-child(3)::before{content:"🏆"}nav button:nth-child(4)::before{content:"🏏"}nav button:nth-child(5)::before{content:"⚙️"}
+body{padding-bottom:110px}
+#pop{overflow:hidden}
+#pop::before,#pop::after{content:"";position:absolute;left:0;right:0;top:-100%;height:200%;pointer-events:none;background-image:radial-gradient(circle,#ffcf4a 5px,transparent 6px),radial-gradient(circle,#ff5d73 4px,transparent 5px),radial-gradient(circle,#4ad8ff 4px,transparent 5px);background-size:90px 130px,70px 110px,110px 90px;animation:fall 3s linear infinite}
+#pop::after{left:30px;animation-duration:4.5s;opacity:.6}
+@keyframes fall{to{transform:translateY(50%)}}
+@media (prefers-reduced-motion:reduce){header::after,#pop::before,#pop::after{display:none}#bids button,#time.hot{animation:none}}
 </style>
 </head>
 <body>

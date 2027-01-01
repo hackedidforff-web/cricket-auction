@@ -59,7 +59,7 @@ textarea{font:inherit;width:100%;padding:10px;border-radius:10px;background:#0a1
 <header><h1>🏏 ক্রিকেট নিলাম</h1></header>
 <p id="msg">সংযোগ হচ্ছে…</p>
 <div id="login"><button onclick="owner()">টিম মালিক হিসেবে ঢুকুন</button><details><summary>অ্যাডমিন লগইন</summary><input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড"><button id="go" onclick="doLogin()">লগইন</button></details><button onclick="watch()">👀 দর্শক হিসেবে দেখুন</button><p id="lm" style="color:#ffd54a"></p></div>
-<div id="app" hidden><div class="bar"><p id="who"></p><button id="out" onclick="firebase.auth().signOut().then(function(){location.reload()})">লগআউট</button></div>
+<div id="app" hidden><div class="bar"><p id="who"></p><button id="out" onclick="leave()">লগআউট</button></div>
 <section class="tab">
 <div id="pick"></div>
 <div id="lot" hidden><select id="lc"><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option><option value="">ক্যাটাগরি নেই</option></select><button onclick="lottery()">🎲 লটারি করে নিলামে তুলুন</button></div>
@@ -231,6 +231,9 @@ function presets(){var P=D.players||[],T=D.teams||[];
   P.forEach(function(p){if(!p.tag||!p.team)return;var b=document.createElement('button');b.className='del';b.textContent=p.tag+': '+p.name+' ('+p.team+') — সরান';b.onclick=function(){unassign(p.name)};$('xl').appendChild(b)});
   T.forEach(function(t,i){var card=$('teams').children[i];if(!card)return;card.querySelectorAll('.squad span').forEach(function(e){
     var q=P.find(function(p){return p.tag&&p.team===t.name&&e.textContent==='• '+p.name+' ('+p.price+')'});if(q)e.append(q.tag==='অধিনায়ক'?' © অধিনায়ক':' ⭐ আইকন')})})}
+function leave(){var u=firebase.auth().currentUser;if(!u)return;
+  if(u.isAnonymous&&myTeam()!==''&&!confirm('বের হলে এই ফোন থেকে আপনার টিম ছুটে যাবে। আবার নিতে অ্যাডমিনকে "মালিক সরান" চাপতে হবে। বের হবেন?'))return;
+  history.replaceState(null,'',location.pathname);document.body.classList.remove('tv');tab(0);firebase.auth().signOut()}
 function draw(){
   effects();
   var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();
@@ -350,7 +353,7 @@ try{
   db.ref('.info/connected').on('value',function(s){say(s.val()?'লাইভ ✅':'সংযোগ হচ্ছে…')});
   firebase.auth().onAuthStateChanged(function(u){
     if(!u){say('লগইন করুন');if(location.hash==='#join'||location.hash==='#watch')join();return}
-    uid=u.uid;email=u.email||'';$('out').hidden=u.isAnonymous;admin=email==='admin@auction.com';
+    uid=u.uid;email=u.email||'';$('out').textContent=u.isAnonymous?'🔁 বের হন':'লগআউট';admin=email==='admin@auction.com';
     $('login').hidden=true;$('app').hidden=false;$('admin').hidden=!admin;$('navad').hidden=!admin;say('লাইভ ✅');
     ref.on('value',function(s){D=s.val()||{};render()},function(e){say('ডেটা পড়া যাচ্ছে না: '+e.message)});
   });

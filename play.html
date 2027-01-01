@@ -54,7 +54,7 @@ nav button{box-shadow:none;background:none}
 <body>
 <header><h1>🏏 ক্রিকেট নিলাম</h1></header>
 <p id="msg">সংযোগ হচ্ছে…</p>
-<div id="login"><button onclick="join()">টিম মালিক হিসেবে ঢুকুন</button><details><summary>অ্যাডমিন লগইন</summary><input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড"><button id="go" onclick="doLogin()">লগইন</button></details><p id="lm" style="color:#ffd54a"></p></div>
+<div id="login"><button onclick="owner()">টিম মালিক হিসেবে ঢুকুন</button><details><summary>অ্যাডমিন লগইন</summary><input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড"><button id="go" onclick="doLogin()">লগইন</button></details><button onclick="watch()">👀 দর্শক হিসেবে দেখুন</button><p id="lm" style="color:#ffd54a"></p></div>
 <div id="app" hidden><div class="bar"><p id="who"></p><button id="out" onclick="firebase.auth().signOut().then(function(){location.reload()})">লগআউট</button></div>
 <section class="tab">
 <div id="pick"></div>
@@ -70,7 +70,7 @@ nav button{box-shadow:none;background:none}
 <p>বিড বাটন (কমা দিয়ে লিখুন, ইংরেজি সংখ্যায়)</p><input id="inc" placeholder="যেমন: 500,1000,2000,5000"><button onclick="setInc()">বাটন সেভ করুন</button>
 <p>টাইমার (সেকেন্ড, ১০ থেকে ৩০০)</p><input id="sec" type="number" placeholder="30"><button onclick="setSec()">টাইমার সেভ করুন</button>
 <p>প্রতি টিমে সর্বোচ্চ প্লেয়ার (০ দিলে সীমা নেই)</p><input id="mx" type="number" placeholder="যেমন: 11"><button onclick="setMax()">সীমা সেভ করুন</button></details>
-<details><summary>টিম যোগ করুন</summary><button onclick="invite()">মালিকদের লিংক পাঠান</button><input id="tn" placeholder="টিমের নাম"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button></details>
+<details><summary>টিম যোগ করুন</summary><button onclick="invite()">মালিকদের লিংক পাঠান</button><button onclick="inviteViewers()">দর্শকদের লিংক পাঠান</button><input id="tn" placeholder="টিমের নাম"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button></details>
 <details open><summary>প্লেয়ার যোগ করুন</summary><input id="pn" placeholder="প্লেয়ারের নাম"><p>ছবি (না দিলেও চলবে)</p><input id="ph" type="file" accept="image/*"><select id="pr"><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select><input id="pb" type="number" placeholder="শুরুর দাম"><button onclick="addPlayer()">প্লেয়ার যোগ করুন</button></details>
 <button class="del" onclick="if(this.dataset.a){change(function(d){d.teams=[];d.players=[];d.cur=null;d.last=null});delete this.dataset.a;this.textContent='সব মুছুন'}else{this.dataset.a=1;this.textContent='নিশ্চিত? আবার চাপুন'}">সব মুছুন</button>
 </div></section>
@@ -148,12 +148,12 @@ function draw(){
   effects();
   var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();
   $('live').innerHTML=c?pic(P[c.i],150)+'<h2>'+esc(P[c.i].name)+': '+c.bid+'</h2><p>'+(c.lead>=0?'এগিয়ে: '+esc(T[c.lead].name):'বিড নেই')+'</p>'+(admin?'<button onclick="sold()">বিক্রি হলো</button>'+(c.lead>=0?'':'<button onclick="unsold()">অবিক্রিত</button>')+'<button onclick="cancel()">বাতিল</button>':''):'<p>নিলাম শুরুর অপেক্ষা…</p>'+(admin&&D.last?'<button class="del" onclick="undo()">শেষ বিক্রি ফেরান</button>':'');
-  $('who').textContent=admin?'আপনি অ্যাডমিন':T[mine]?'আপনার টিম: '+T[mine].name:'আপনার টিম বেছে নিন';
+  $('who').textContent=admin?'আপনি অ্যাডমিন':T[mine]?'আপনার টিম: '+T[mine].name:(watching?'আপনি দর্শক':'আপনার টিম বেছে নিন');
   $('bids').innerHTML=(D.incs||[10,100,1000,5000]).map(function(x){return '<button onclick="raise('+Number(x)+')">+'+Number(x).toLocaleString('en-IN')+'</button>'}).join('');
   var sold_=P.filter(function(p){return p.team});
   $('results').innerHTML=sold_.length?sold_.map(function(p,i){return '<div class="card">'+(i+1)+'. '+esc(p.name)+' → <b>'+esc(p.team)+'</b> ('+p.price+')</div>'}).join('')+'<p>মোট '+sold_.length+' জন, '+sold_.reduce(function(a,p){return a+p.price},0)+'</p>':'<p>এখনো কেউ বিক্রি হয়নি</p>';
   $('bidbox').hidden=!c||!T[mine];
-  $('pick').innerHTML=admin||T[mine]?'':T.map(function(t,i){return '<button '+(t.uid?'disabled style="opacity:.4"':'onclick="pick('+i+')"')+'>'+esc(t.name)+(t.uid?' (নেওয়া হয়েছে)':'')+'</button>'}).join('')||'<p>এখনো কোনো টিম যোগ করা হয়নি</p>';
+  $('pick').innerHTML=admin||T[mine]?'':watching?'<p><button style="background:#153125" onclick="owner()">আমি টিম মালিক</button></p>':T.map(function(t,i){return '<button '+(t.uid?'disabled style="opacity:.4"':'onclick="pick('+i+')"')+'>'+esc(t.name)+(t.uid?' (নেওয়া হয়েছে)':'')+'</button>'}).join('')||'<p>এখনো কোনো টিম যোগ করা হয়নি</p>';
   $('teams').innerHTML=T.map(function(t,i){var got=P.filter(function(p){return p.team===t.name});return '<div class="card"><b>'+esc(t.name)+'</b><br>বাকি '+t.left+' · কেনা '+got.length+(D.max>0?'/'+D.max:'')+' জন'+got.map(function(p){return '<br>• '+esc(p.name)+' ('+p.price+')'}).join('')+(admin&&!c?'<button class="del" onclick="delTeam('+i+')">টিম মুছুন</button>'+(t.uid?'<button class="del" onclick="release('+i+')">মালিক সরান</button>':'')+'':'')+'</div>'}).join('');
   $('players').innerHTML=P.map(function(p,i){return '<div class="card">'+pic(p,60)+' '+esc(p.name)+' ['+esc(p.role)+']'+(p.team?' → '+esc(p.team)+' ('+p.price+')':' (দাম '+p.base+')'+(p.unsold?' <b>অবিক্রিত</b>':'')+(admin&&!c?'<button onclick="start('+i+')">নিলামে তুলুন</button>':''))+(admin&&!c?'<button class="del" onclick="delPlayer('+i+')">প্লেয়ার মুছুন</button>':'')+'</div>'}).join('');
 }
@@ -163,6 +163,12 @@ function addTeam(){var n=$('tn').value.trim(),b=Number($('tb').value);if(!n||!(b
   if(d.teams.some(function(t){return norm(t.name)===norm(n)}))return 'এই নামে টিম আগে থেকেই আছে';
   d.teams.push({name:n,left:b});$('tn').value='';return 'টিম যোগ হয়েছে'})}
 var uid='';
+var watching=false;try{watching=localStorage.getItem('watch')==='1'}catch(e){}
+function mode(w){watching=w;try{localStorage.setItem('watch',w?'1':'0')}catch(e){}}
+if(location.hash==='#watch')mode(true);if(location.hash==='#join')mode(false);
+function watch(){mode(true);if(firebase.auth().currentUser)render();else join()}
+function owner(){mode(false);if(firebase.auth().currentUser)render();else join()}
+function inviteViewers(){location.href='https://wa.me/?text='+encodeURIComponent('ক্রিকেট নিলাম লাইভ দেখুন:\n'+location.origin+location.pathname+'#watch')}
 function join(){lm('ঢোকা হচ্ছে…');firebase.auth().signInAnonymously().then(function(){lm('')}).catch(function(e){lm('ঢোকা যায়নি: '+e.code)})}
 function pick(i){var t=(D.teams||[])[i];if(!t||myTeam()!==''||!confirm(t.name+' টিমের মালিক হিসেবে ঢুকবেন?'))return;
   firebase.database().ref('auction/teams/'+i+'/uid').transaction(function(u){if(u)return;return uid},function(e,ok){say(e?'টিম নেওয়া যায়নি: '+e.message:ok?'টিম নেওয়া হয়েছে ✅':'এই টিম অন্য কেউ নিয়েছে')})}
@@ -253,7 +259,7 @@ try{
   db.ref('.info/serverTimeOffset').on('value',function(s){offset=s.val()||0});
   db.ref('.info/connected').on('value',function(s){say(s.val()?'লাইভ ✅':'সংযোগ হচ্ছে…')});
   firebase.auth().onAuthStateChanged(function(u){
-    if(!u){say('লগইন করুন');if(location.hash==='#join')join();return}
+    if(!u){say('লগইন করুন');if(location.hash==='#join'||location.hash==='#watch')join();return}
     uid=u.uid;email=u.email||'';$('out').hidden=u.isAnonymous;admin=email==='admin@auction.com';
     $('login').hidden=true;$('app').hidden=false;$('admin').hidden=!admin;$('navad').hidden=!admin;say('লাইভ ✅');
     ref.on('value',function(s){D=s.val()||{};render()},function(e){say('ডেটা পড়া যাচ্ছে না: '+e.message)});

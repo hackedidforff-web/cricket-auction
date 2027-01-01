@@ -47,6 +47,8 @@ nav button{box-shadow:none;background:none}
 #pick img.logo{width:52px;height:52px}
 #live img.logo,#pop img.logo{width:96px;height:96px;display:block;margin:6px auto}
 #pop{background:radial-gradient(circle,color-mix(in srgb,var(--c,#1d6b4a) 60%,#06100c),#06100c 75%)}
+.squad{clear:both;padding-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.row{clear:both;display:flex;gap:8px;padding-top:8px}.row button{flex:1;margin:0;padding:7px 4px;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -113,13 +115,22 @@ function deco(){
   T.forEach(function(t,i){
     var L=look(t),card=$('teams').children[i],btn=$('pick').children[i];
     if(card){card.classList.add('team');card.style.setProperty('--c',L.c);card.insertBefore(logo(L),card.firstChild);
-      if(admin){var b=document.createElement('button');b.textContent='লোগো বদলান';b.onclick=function(){setLogo(t.name)};card.appendChild(b)}}
+      if(admin){var b=document.createElement('button');b.textContent='লোগো বদলান';b.onclick=function(){setLogo(t.name)};card.appendChild(b)}
+      tidy(card)}
     if(btn&&btn.tagName==='BUTTON'){btn.style.setProperty('--c',L.c);btn.insertBefore(logo(L),btn.firstChild)}
   });
   var c=D.cur,lead=c&&c.lead>=0&&T[c.lead],live=$('live');
   if(lead){var L=look(lead);live.style.setProperty('--c',L.c);live.insertBefore(logo(L),live.firstChild)}else live.style.removeProperty('--c');
   var l=D.last,w=l&&T.find(function(t){return t.name===l.team}),pop=$('pop');
   if(w&&!pop.hidden&&!pop.querySelector('.logo')){var M=look(w);pop.style.setProperty('--c',M.c);pop.appendChild(logo(M))}
+}
+function tidy(card){
+  var squad=document.createElement('div'),row=document.createElement('div');squad.className='squad';row.className='row';
+  Array.from(card.childNodes).forEach(function(n){
+    if(n.nodeType===3&&n.textContent.charAt(0)==='•'){if(n.previousSibling&&n.previousSibling.nodeName==='BR')n.previousSibling.remove();var x=document.createElement('span');x.appendChild(n);squad.appendChild(x)}
+    else if(n.nodeName==='BUTTON')row.appendChild(n)});
+  if(squad.children.length)card.appendChild(squad);
+  if(row.children.length)card.appendChild(row);
 }
 function setLogo(name){
   var f=document.createElement('input');f.type='file';f.accept='image/*';

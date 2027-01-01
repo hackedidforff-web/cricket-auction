@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101712">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="play.json">
+<title>ক্রিকেট নিলাম (লাইভ)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c1f17;--card:#153125;--line:#2b5140;--gold:#ffcf4a;--green:#17864f;--red:#a8323a;--text:#f3f6f1}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:520px;padding:0 14px 90px;font:16px/1.5 'Hind Siliguri',system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{text-align:center;padding:14px 0 10px;border-bottom:3px solid var(--red)}header h1{margin:0;font-size:1.6rem;color:var(--gold)}
+#msg{text-align:center;margin:6px;font-size:.85rem;opacity:.8}
+input,select,button{font:inherit;width:100%;padding:12px;margin:5px 0;border-radius:10px;border:1px solid var(--line);background:#0a1812;color:var(--text)}
+button{background:var(--green);border:0;font-weight:700}button:active{filter:brightness(1.25)}
+button.del,button[onclick^="cancel"]{background:var(--red)}button[onclick^="unsold"]{background:#8a6412}
+button.del{font-size:.85rem;padding:7px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px}.bar p{margin:0}.bar button{width:auto;padding:6px 14px;background:var(--card)}
+#live{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0}
+#live img{width:220px;max-width:100%}#live h2{font-size:2rem;color:var(--gold);margin:8px 0}
+#time{text-align:center;margin:8px;font-size:1.6rem}#time:empty{display:none}#time.hot{color:#ff6b6b;font-size:2.2rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid button{font-size:1.3rem;padding:16px}
+h3{color:var(--gold);margin:16px 0 6px}
+.card,details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.card{overflow:hidden}.card img{float:left;margin-right:12px;border-radius:10px!important}.card button{clear:both}
+summary{font-weight:700;cursor:pointer;color:var(--gold)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#08160f;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav button{background:none;margin:0;padding:10px 2px;font-size:.9rem;opacity:.65}nav button.on{opacity:1;background:var(--card);color:var(--gold)}
+#pop{position:fixed;inset:0;z-index:9;background:rgba(8,20,12,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px}
+#pop h1{font-size:4rem;color:var(--gold);margin:0;animation:in .5s ease-out}#pop p{font-size:1.6rem;margin:8px}
+@keyframes in{from{transform:scale(3);opacity:0}}
+@media (prefers-reduced-motion:reduce){#pop h1{animation:none}}
+</style>
+</head>
+<body>
+<header><h1>🏏 ক্রিকেট নিলাম</h1></header>
+<p id="msg">সংযোগ হচ্ছে…</p>
+<div id="login"><button onclick="join()">টিম মালিক হিসেবে ঢুকুন</button><details><summary>অ্যাডমিন লগইন</summary><input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড"><button id="go" onclick="doLogin()">লগইন</button></details><p id="lm" style="color:#ffd54a"></p></div>
+<div id="app" hidden><div class="bar"><p id="who"></p><button id="out" onclick="firebase.auth().signOut().then(function(){location.reload()})">লগআউট</button></div>
+<section class="tab">
+<div id="pick"></div>
+<div id="live"></div>
+<h2 id="time"></h2>
+<div id="bidbox"><div class="grid" id="bids"></div></div>
+</section>
+<section class="tab" hidden><h3>টিম</h3><div id="teams"></div></section>
+<section class="tab" hidden><h3>বিক্রির ফলাফল</h3><div id="results"></div><button onclick="share()">ফলাফল WhatsApp-এ পাঠান</button></section>
+<section class="tab" hidden><h3>প্লেয়ার</h3><div id="players"></div></section>
+<section class="tab" hidden><div id="admin" hidden>
+<details><summary>নিলামের সেটিং</summary>
+<p>বিড বাটন (কমা দিয়ে লিখুন, ইংরেজি সংখ্যায়)</p><input id="inc" placeholder="যেমন: 500,1000,2000,5000"><button onclick="setInc()">বাটন সেভ করুন</button>
+<p>টাইমার (সেকেন্ড, ১০ থেকে ৩০০)</p><input id="sec" type="number" placeholder="30"><button onclick="setSec()">টাইমার সেভ করুন</button>
+<p>প্রতি টিমে সর্বোচ্চ প্লেয়ার (০ দিলে সীমা নেই)</p><input id="mx" type="number" placeholder="যেমন: 11"><button onclick="setMax()">সীমা সেভ করুন</button></details>
+<details><summary>টিম যোগ করুন</summary><button onclick="invite()">মালিকদের লিংক পাঠান</button><input id="tn" placeholder="টিমের নাম"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button></details>
+<details open><summary>প্লেয়ার যোগ করুন</summary><input id="pn" placeholder="প্লেয়ারের নাম"><p>ছবি (না দিলেও চলবে)</p><input id="ph" type="file" accept="image/*"><select id="pr"><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select><input id="pb" type="number" placeholder="শুরুর দাম"><button onclick="addPlayer()">প্লেয়ার যোগ করুন</button></details>
+<button class="del" onclick="if(this.dataset.a){change(function(d){d.teams=[];d.players=[];d.cur=null;d.last=null});delete this.dataset.a;this.textContent='সব মুছুন'}else{this.dataset.a=1;this.textContent='নিশ্চিত? আবার চাপুন'}">সব মুছুন</button>
+</div></section>
+<nav><button class="on" onclick="tab(0)">নিলাম</button><button onclick="tab(1)">টিম</button><button onclick="tab(2)">ফলাফল</button><button onclick="tab(3)">প্লেয়ার</button><button id="navad" onclick="tab(4)" hidden>অ্যাডমিন</button></nav>
+</div>
+<div id="pop" hidden onclick="this.hidden=true"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+var admin=false,D={},offset=0,ref,curRef,email='';
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function now(){return Date.now()+offset}
+function say(t){$('msg').textContent=t}
+function change(fn){
+  var err='';
+  ref.transaction(function(d){
+    if(d===null)d={};
+    d.teams=d.teams||[];d.players=d.players||[];
+    err=fn(d)||'';
+    return d;
+  },function(e){say(e?'সেভ হয়নি: '+e.message:err)});
+}
+function render(){
+  effects();
+  var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();
+  $('live').innerHTML=c?pic(P[c.i],150)+'<h2>'+esc(P[c.i].name)+': '+c.bid+'</h2><p>'+(c.lead>=0?'এগিয়ে: '+esc(T[c.lead].name):'বিড নেই')+'</p>'+(admin?'<button onclick="sold()">বিক্রি হলো</button>'+(c.lead>=0?'':'<button onclick="unsold()">অবিক্রিত</button>')+'<button onclick="cancel()">বাতিল</button>':''):'<p>নিলাম শুরুর অপেক্ষা…</p>'+(admin&&D.last?'<button class="del" onclick="undo()">শেষ বিক্রি ফেরান</button>':'');
+  $('who').textContent=admin?'আপনি অ্যাডমিন':T[mine]?'আপনার টিম: '+T[mine].name:'আপনার টিম বেছে নিন';
+  $('bids').innerHTML=(D.incs||[10,100,1000,5000]).map(function(x){return '<button onclick="raise('+Number(x)+')">+'+Number(x).toLocaleString('en-IN')+'</button>'}).join('');
+  var sold_=P.filter(function(p){return p.team});
+  $('results').innerHTML=sold_.length?sold_.map(function(p,i){return '<div class="card">'+(i+1)+'. '+esc(p.name)+' → <b>'+esc(p.team)+'</b> ('+p.price+')</div>'}).join('')+'<p>মোট '+sold_.length+' জন, '+sold_.reduce(function(a,p){return a+p.price},0)+'</p>':'<p>এখনো কেউ বিক্রি হয়নি</p>';
+  $('bidbox').hidden=!c||!T[mine];
+  $('pick').innerHTML=admin||T[mine]?'':T.map(function(t,i){return '<button '+(t.uid?'disabled style="opacity:.4"':'onclick="pick('+i+')"')+'>'+esc(t.name)+(t.uid?' (নেওয়া হয়েছে)':'')+'</button>'}).join('')||'<p>এখনো কোনো টিম যোগ করা হয়নি</p>';
+  $('teams').innerHTML=T.map(function(t,i){var got=P.filter(function(p){return p.team===t.name});return '<div class="card"><b>'+esc(t.name)+'</b><br>বাকি '+t.left+' · কেনা '+got.length+(D.max>0?'/'+D.max:'')+' জন'+got.map(function(p){return '<br>• '+esc(p.name)+' ('+p.price+')'}).join('')+(admin&&!c?'<button class="del" onclick="delTeam('+i+')">টিম মুছুন</button>'+(t.uid?'<button class="del" onclick="release('+i+')">মালিক সরান</button>':'')+'':'')+'</div>'}).join('');
+  $('players').innerHTML=P.map(function(p,i){return '<div class="card">'+pic(p,60)+' '+esc(p.name)+' ['+esc(p.role)+']'+(p.team?' → '+esc(p.team)+' ('+p.price+')':' (দাম '+p.base+')'+(p.unsold?' <b>অবিক্রিত</b>':'')+(admin&&!c?'<button onclick="start('+i+')">নিলামে তুলুন</button>':''))+(admin&&!c?'<button class="del" onclick="delPlayer('+i+')">প্লেয়ার মুছুন</button>':'')+'</div>'}).join('');
+}
+function setInc(){var a=$('inc').value.split(/[,\s]+/).filter(Boolean).map(Number);if(!a.length||a.length>8||!a.every(function(x){return x>0}))return say('১ থেকে ৮টি সংখ্যা দিন, কমা দিয়ে');change(function(d){d.incs=a;return 'বাটন সেভ হয়েছে'})}
+function norm(x){return String(x).trim().replace(/\s+/g,' ').normalize('NFC').toLowerCase()}
+function addTeam(){var n=$('tn').value.trim(),b=Number($('tb').value);if(!n||!(b>0))return say('নাম ও বাজেট দিন');change(function(d){
+  if(d.teams.some(function(t){return norm(t.name)===norm(n)}))return 'এই নামে টিম আগে থেকেই আছে';
+  d.teams.push({name:n,left:b});$('tn').value='';return 'টিম যোগ হয়েছে'})}
+var uid='';
+function join(){lm('ঢোকা হচ্ছে…');firebase.auth().signInAnonymously().then(function(){lm('')}).catch(function(e){lm('ঢোকা যায়নি: '+e.code)})}
+function pick(i){var t=(D.teams||[])[i];if(!t||myTeam()!==''||!confirm(t.name+' টিমের মালিক হিসেবে ঢুকবেন?'))return;
+  firebase.database().ref('auction/teams/'+i+'/uid').transaction(function(u){if(u)return;return uid},function(e,ok){say(e?'টিম নেওয়া যায়নি: '+e.message:ok?'টিম নেওয়া হয়েছে ✅':'এই টিম অন্য কেউ নিয়েছে')})}
+function release(i){var t=(D.teams||[])[i];if(!t||!confirm(t.name+' টিমের মালিক সরাবেন?'))return;change(function(d){var x=d.teams[i];if(!x||x.name!==t.name)return 'আবার চেষ্টা করুন';delete x.uid;return 'মালিক সরানো হয়েছে'})}
+function invite(){location.href='https://wa.me/?text='+encodeURIComponent('ক্রিকেট নিলামে আপনার টিম বেছে নিন (Chrome-এ খুলুন):\n'+location.origin+location.pathname+'#join')}
+function delTeam(i){var t=(D.teams||[])[i];if(!t)return;if(!confirm(t.name+' টিম মুছবেন? এই টিমের কেনা প্লেয়াররা আবার অবিক্রিত হবে।'))return;change(function(d){
+  if(d.cur)return 'নিলাম চলাকালে মোছা যাবে না';
+  var x=d.teams[i];if(!x||x.name!==t.name)return 'তালিকা বদলেছে, আবার চেষ্টা করুন';
+  d.players.forEach(function(p){if(p.team===x.name){delete p.team;delete p.price}});
+  d.teams.splice(i,1);return 'টিম মোছা হয়েছে'})}
+function delPlayer(i){var q=(D.players||[])[i];if(!q)return;if(!confirm(q.name+' কে মুছবেন? বিক্রি হয়ে থাকলে টাকা টিমে ফেরত যাবে।'))return;change(function(d){
+  if(d.cur)return 'নিলাম চলাকালে মোছা যাবে না';
+  var p=d.players[i];if(!p||p.name!==q.name)return 'তালিকা বদলেছে, আবার চেষ্টা করুন';
+  if(p.team)d.teams.forEach(function(t){if(t.name===p.team)t.left+=p.price});
+  d.players.splice(i,1);return 'প্লেয়ার মোছা হয়েছে'})}
+function secs(d){return d.secs||30}
+function setSec(){var n=Math.round(Number($('sec').value));if(!(n>=10&&n<=300))return say('১০ থেকে ৩০০ এর মধ্যে দিন');change(function(d){d.secs=n;return 'টাইমার সেভ হয়েছে'})}
+function pic(p,w){return p.photo&&p.photo.indexOf('data:image/')===0?'<img src="'+esc(p.photo)+'" width="'+w+'" style="border-radius:12px;vertical-align:middle">':''}
+function addPlayer(){var n=$('pn').value.trim(),b=Number($('pb').value),r=$('pr').value,f=$('ph').files&&$('ph').files[0];if(!n||!(b>0))return say('নাম ও দাম দিন');
+  function save(photo){change(function(d){if(d.players.some(function(p){return norm(p.name)===norm(n)}))return 'এই নামে প্লেয়ার আগে থেকেই আছে';d.players.push({name:n,base:b,role:r,photo:photo});$('pn').value='';$('ph').value='';return 'প্লেয়ার যোগ হয়েছে'})}
+  if(!f)return save('');
+  var img=new Image(),url=URL.createObjectURL(f);
+  img.onload=function(){var k=Math.min(1,240/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);save(cv.toDataURL('image/jpeg',0.7))};
+  img.onerror=function(){say('ছবিটি পড়া যায়নি')};img.src=url}
+function start(i){tab(0);change(function(d){if(!d.cur&&d.players[i])delete d.players[i].unsold,d.cur={i:i,bid:d.players[i].base,lead:-1,end:now()+secs(d)*1000}})}
+function myTeam(){var i=(D.teams||[]).findIndex(function(t){return t.uid===uid});return i<0?'':String(i)}
+function raise(x){
+  var m=myTeam(),seen=D.cur&&D.cur.bid,t=(D.teams||[])[m],err='';
+  if(!t)return say('আপনার টিম নেই');
+  if(full(D,t))return say('আপনার স্কোয়াড পূর্ণ');
+  curRef.transaction(function(c){
+    if(!c)return c;
+    err=now()>c.end?'সময় শেষ':c.bid!==seen?'দাম বদলে গেছে, আবার চাপুন':c.lead===m?'আপনিই এগিয়ে আছেন':c.bid+x>t.left?'বাজেটে কুলাবে না':'';
+    if(err)return;
+    c.bid+=x;c.lead=m;c.end=now()+secs(D)*1000;return c;
+  },function(e){say(e?'বিড হয়নি: '+e.message:err||'লাইভ ✅')});
+}
+function lm(t){$('lm').textContent=t}
+function doLogin(){
+  lm('চেষ্টা হচ্ছে…');
+  var slow=setTimeout(function(){lm('সাড়া আসছে না। ইন্টারনেট দেখুন, পেজ রিফ্রেশ করুন।')},15000);
+  try{
+    firebase.auth().signInWithEmailAndPassword($('em').value.trim(),$('pw').value)
+      .then(function(){clearTimeout(slow);lm('লগইন হয়েছে')})
+      .catch(function(e){clearTimeout(slow);lm('লগইন হয়নি: '+e.code)});
+  }catch(e){clearTimeout(slow);lm('ত্রুটি: '+e.message)}
+}
+window.onerror=function(m){say('ত্রুটি: '+m)};
+function sold(){change(function(d){var c=d.cur;if(!c)return;if(!(c.lead>=0))return 'কোনো বিড নেই';var t=d.teams[c.lead],p=d.players[c.i];if(full(d,t))return 'এই টিমের স্কোয়াড পূর্ণ';t.left-=c.bid;p.team=t.name;p.price=c.bid;delete p.unsold;d.last={n:p.name,team:t.name,price:c.bid,at:now()};d.cur=null})}
+function unsold(){change(function(d){var c=d.cur;if(!c)return;if(c.lead>=0)return 'বিড আছে, অবিক্রিত করা যাবে না';d.players[c.i].unsold=true;d.cur=null;return 'অবিক্রিত রাখা হলো'})}
+function undo(){var l=D.last;if(!l||!confirm(l.n+' → '+l.team+' ('+l.price+') বিক্রি ফেরাবেন?'))return;change(function(d){
+  if(d.cur)return 'নিলাম চলাকালে ফেরানো যাবে না';
+  var x=d.last;if(!x||x.n!==l.n)return 'তালিকা বদলেছে, আবার চেষ্টা করুন';
+  var p=d.players.find(function(p){return p.name===x.n&&p.team===x.team&&p.price===x.price});
+  var t=d.teams.find(function(t){return t.name===x.team});
+  if(!p||!t){d.last=null;return 'এই বিক্রি আর ফেরানো যাবে না'}
+  t.left+=x.price;delete p.team;delete p.price;d.last=null;return 'বিক্রি ফেরানো হয়েছে'})}
+function count(d,name){return (d.players||[]).filter(function(p){return p.team===name}).length}
+function full(d,t){return d.max>0&&count(d,t.name)>=d.max}
+function setMax(){var v=$('mx').value.trim(),n=Number(v);if(v===''||!(n>=0&&n<=100)||n%1)return say('০ থেকে ১০০ এর মধ্যে দিন');change(function(d){d.max=n;return 'সীমা সেভ হয়েছে'})}
+var ac,heard=null,ticked=0,shown=0,popTimer;
+document.addEventListener('click',function(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
+function beep(f,len){if(!ac||ac.state!=='running')return;var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=0.2;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+len)}
+function effects(){
+  var c=D.cur,key=c?c.i+':'+c.bid+':'+c.lead:'';
+  if(heard!==null&&key!==heard&&c&&c.lead>=0)beep(880,0.15);
+  heard=key;
+  var l=D.last;
+  if(!l){$('pop').hidden=true;return}
+  if(l.at&&l.at!==shown&&now()-l.at<10000){
+    shown=l.at;
+    var p=(D.players||[]).find(function(p){return p.name===l.n})||{};
+    $('pop').innerHTML='<h1>SOLD!</h1>'+pic(p,180)+'<p><b>'+esc(l.n)+'</b></p><p>'+esc(l.team)+'</p><p>'+l.price+'</p>';
+    $('pop').hidden=false;beep(660,0.2);setTimeout(function(){beep(990,0.4)},220);
+    clearTimeout(popTimer);popTimer=setTimeout(function(){$('pop').hidden=true},5000);
+  }
+}
+function share(){
+  var P=D.players||[];
+  var text='ক্রিকেট নিলামের ফলাফল\n'+(D.teams||[]).map(function(t){var got=P.filter(function(p){return p.team===t.name});return '\n*'+t.name+'* ('+got.length+' জন, বাকি '+t.left+')\n'+(got.map(function(p,i){return (i+1)+'. '+p.name+' - '+p.price}).join('\n')||'কেউ নেই')}).join('\n');
+  location.href='https://wa.me/?text='+encodeURIComponent(text);
+}
+function tab(n){document.querySelectorAll('.tab').forEach(function(e,i){e.hidden=i!==n});document.querySelectorAll('nav button').forEach(function(b,i){b.className=i===n?'on':''});scrollTo(0,0)}
+function cancel(){change(function(d){d.cur=null})}
+try{
+  firebase.initializeApp({apiKey:'AIzaSyAiMQrGa5hnjfqmPg0WRMiLSfLFFah3id4',authDomain:'cricket--auction-16895.firebaseapp.com',projectId:'cricket--auction-16895',databaseURL:'https://cricket--auction-16895-default-rtdb.asia-southeast1.firebasedatabase.app'});
+  var db=firebase.database();ref=db.ref('auction');curRef=db.ref('auction/cur');
+  db.ref('.info/serverTimeOffset').on('value',function(s){offset=s.val()||0});
+  db.ref('.info/connected').on('value',function(s){say(s.val()?'লাইভ ✅':'সংযোগ হচ্ছে…')});
+  firebase.auth().onAuthStateChanged(function(u){
+    if(!u){say('লগইন করুন');if(location.hash==='#join')join();return}
+    uid=u.uid;email=u.email||'';$('out').hidden=u.isAnonymous;admin=email==='admin@auction.com';
+    $('login').hidden=true;$('app').hidden=false;$('admin').hidden=!admin;$('navad').hidden=!admin;say('লাইভ ✅');
+    ref.on('value',function(s){D=s.val()||{};render()},function(e){say('ডেটা পড়া যাচ্ছে না: '+e.message)});
+  });
+  setInterval(function(){var c=D.cur,l=c?Math.ceil((c.end-now())/1000):0;$('time').className=c&&l>0&&l<=5?'hot':'';if(c&&l>0&&l<=5&&l!==ticked)beep(520,0.1);ticked=l;$('time').textContent=!c?'':l>0?'সময়: '+l+' সেকেন্ড':'সময় শেষ!'},250);
+}catch(e){say('ত্রুটি: '+e.message)}
+</script>
+</body>
+</html>

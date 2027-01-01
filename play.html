@@ -52,6 +52,7 @@ nav button{box-shadow:none;background:none}
 #hist{max-height:180px;overflow:auto;font-size:.95rem}#hist p{margin:2px 0;border-bottom:1px solid #ffffff18}
 body.tv{max-width:none;padding-bottom:10px}.tv header,.tv nav,.tv #msg,.tv .bar,.tv #bidbox,.tv #hist{display:none!important}
 .tv #live img{width:min(70vw,45vh)}.tv #live img.logo{width:14vmin}.tv #live h2{font-size:9vmin}.tv #live p{font-size:5vmin}.tv #time{font-size:7vmin}
+textarea{font:inherit;width:100%;padding:10px;border-radius:10px;background:#0a1812;color:var(--text);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -68,13 +69,15 @@ body.tv{max-width:none;padding-bottom:10px}.tv header,.tv nav,.tv #msg,.tv .bar,
 <button id="tvb" onclick="tv()">🖥️ বড় স্ক্রিন</button>
 </section>
 <section class="tab" hidden><h3>টিম</h3><div id="teams"></div></section>
-<section class="tab" hidden><h3>বিক্রির ফলাফল</h3><div id="results"></div><button onclick="share()">ফলাফল WhatsApp-এ পাঠান</button></section>
-<section class="tab" hidden><h3>প্লেয়ার</h3><div class="row"><select id="fc" onchange="render()"><option value="">সব ক্যাটাগরি</option><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option></select><select id="fr" onchange="render()"><option value="">সব ধরন</option><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select></div><div id="players"></div></section>
+<section class="tab" hidden><h3>বিক্রির ফলাফল</h3><div id="results"></div><button onclick="share()">ফলাফল WhatsApp-এ পাঠান</button><button onclick="saveImage()">ফলাফল ছবি হিসেবে ডাউনলোড</button></section>
+<section class="tab" hidden><h3>প্লেয়ার</h3><div class="row"><select id="fc" onchange="render()"><option value="">সব ক্যাটাগরি</option><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option></select><select id="fr" onchange="render()"><option value="">সব ধরন</option><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select></div><input id="find" placeholder="🔍 নাম দিয়ে খুঁজুন" oninput="render()"><div id="players"></div></section>
 <section class="tab" hidden><div id="admin" hidden>
 <details><summary>নিলামের সেটিং</summary>
 <p><b>বিডের ধাপ</b></p><p>শুরুতে প্রতি বিডে কত বাড়বে</p><input id="s0" type="number" placeholder="500"><p>কত টাকা পর পর ধাপ বাড়বে</p><input id="s1" type="number" placeholder="10000"><p>প্রতি ধাপে কত করে</p><input id="s2" type="number" placeholder="1000"><button onclick="setStep()">ধাপ সেভ করুন</button>
 <p>টাইমার (সেকেন্ড, ১০ থেকে ৩০০)</p><input id="sec" type="number" placeholder="30"><button onclick="setSec()">টাইমার সেভ করুন</button>
 <p>প্রতি টিমে সর্বোচ্চ প্লেয়ার (০ দিলে সীমা নেই)</p><input id="mx" type="number" placeholder="যেমন: 11"><button onclick="setMax()">সীমা সেভ করুন</button></details>
+<details><summary>অনেক প্লেয়ার একসাথে যোগ</summary><p>প্রতি লাইনে: নাম, দাম (দাম না দিলে ক্যাটাগরির বেস প্রাইস)। ক্যাটাগরি ও ধরন উপরের প্লেয়ার ফর্ম থেকে নেওয়া হবে।</p><textarea id="bulk" rows="6"></textarea><button onclick="addMany()">সবাইকে যোগ করুন</button></details>
+<details><summary>প্রতি টিমে কমপক্ষে প্লেয়ার</summary><input id="mn" type="number" placeholder="যেমন: 11"><button onclick="setMin()">সেভ করুন</button></details>
 <details><summary>ক্যাটাগরির বেস প্রাইস</summary><input id="bp0" type="number" placeholder="ক্যাটাগরি A+ এর বেস প্রাইস"><input id="bp1" type="number" placeholder="ক্যাটাগরি A এর বেস প্রাইস"><input id="bp2" type="number" placeholder="ক্যাটাগরি B এর বেস প্রাইস"><input id="bp3" type="number" placeholder="ক্যাটাগরি C এর বেস প্রাইস"><button onclick="setBase()">দাম সেভ করুন</button></details>
 <details><summary>টিম যোগ করুন</summary><button onclick="invite()">মালিকদের লিংক পাঠান</button><button onclick="inviteViewers()">দর্শকদের লিংক পাঠান</button><input id="tn" placeholder="টিমের নাম"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button></details>
 <details open><summary>প্লেয়ার যোগ করুন</summary><input id="pn" placeholder="প্লেয়ারের নাম"><p>ছবি (না দিলেও চলবে)</p><input id="ph" type="file" accept="image/*"><select id="pr"><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select><select id="pc"><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option></select><input id="pb" type="number" placeholder="শুরুর দাম"><button onclick="addPlayer()">প্লেয়ার যোগ করুন</button></details>
@@ -155,11 +158,13 @@ function group(){
   var P=D.players||[],box=$('players'),cards=Array.from(box.children),fc=$('fc').value,fr=$('fr').value,shown=0;
   box.textContent='';
   ['A+','A','B','C',''].forEach(function(k){
-    var list=[];P.forEach(function(p,i){if((p.cat||'')===k&&(!fc||k===fc)&&(!fr||p.role===fr))list.push(i)});
+    var list=[];P.forEach(function(p,i){if((p.cat||'')===k&&(!fc||k===fc)&&(!fr||p.role===fr)&&norm(p.name).indexOf(norm($('find').value))>=0)list.push(i)});
     if(!list.length)return;
     var h=document.createElement('h3');h.textContent=(k?'ক্যাটাগরি '+k:'ক্যাটাগরি নেই')+' ('+list.length+' জন)';box.appendChild(h);
     list.forEach(function(i){var card=cards[i];shown++;
-      if(admin){var q=document.createElement('select');[['','ক্যাটাগরি নেই'],['A+','ক্যাটাগরি A+'],['A','ক্যাটাগরি A'],['B','ক্যাটাগরি B'],['C','ক্যাটাগরি C']].forEach(function(o){q.add(new Option(o[1],o[0]))});q.value=P[i].cat||'';q.style.clear='both';q.onchange=function(){setCat(P[i].name,q.value)};card.appendChild(q)}
+      if(admin){var q=document.createElement('select');[['','ক্যাটাগরি নেই'],['A+','ক্যাটাগরি A+'],['A','ক্যাটাগরি A'],['B','ক্যাটাগরি B'],['C','ক্যাটাগরি C']].forEach(function(o){q.add(new Option(o[1],o[0]))});q.value=P[i].cat||'';q.style.clear='both';q.onchange=function(){setCat(P[i].name,q.value)};card.appendChild(q);
+        var r=document.createElement('div');r.className='row';
+        [['এডিট',editPlayer],['ছবি বদলান',editPhoto]].forEach(function(o){var b=document.createElement('button');b.textContent=o[0];b.onclick=function(){o[1](P[i].name)};r.appendChild(b)});card.appendChild(r)}
       box.appendChild(card)});
   });
   if(!shown)box.textContent='কোনো প্লেয়ার নেই';
@@ -180,10 +185,35 @@ function tv(){var on=document.body.classList.toggle('tv');$('tvb').textContent=o
   try{if(on)document.documentElement.requestFullscreen().catch(function(){});else if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 function extras(){
   var c=D.cur;$('lot').hidden=!admin||!!c;
+  var T=D.teams||[],me=T[myTeam()];
+  if(c&&me){var m=maxBid(me),e=document.createElement('p');e.textContent='সর্বোচ্চ বিড দিতে পারবেন: '+m+(c.bid+stepOf(D,c.bid)>m?' ⚠️ এর বেশি দিলে স্কোয়াড পূরণে টাকা কম পড়বে':'');$('live').appendChild(e)}
+  if(c&&admin){var pb=document.createElement('button');pb.textContent=c.paused?'▶️ আবার চালু':'⏸ পজ';pb.onclick=pause;$('live').appendChild(pb)}
   if(!c||!c.h)return;
   var box=document.createElement('div');box.id='hist';
   Object.keys(c.h).map(function(k){return c.h[k]}).reverse().forEach(function(x){var e=document.createElement('p');e.textContent=x.t+' — '+x.b;box.appendChild(e)});
   $('live').appendChild(box)}
+function pause(){change(function(d){var c=d.cur;if(!c)return;if(c.paused){c.end=now()+c.paused;delete c.paused}else{c.paused=Math.max(1000,c.end-now());c.end=0}})}
+function setMin(){var n=Number($('mn').value);if(!(n>=0&&n<=100)||n%1)return say('০ থেকে ১০০ দিন');change(function(d){d.min=n;return 'সেভ হয়েছে'})}
+function maxBid(t){var P=D.players||[],need=Math.max(0,(D.min||0)-count(D,t.name)-1),free=P.filter(function(p,i){return !p.team&&!(D.cur&&D.cur.i===i)}).map(function(p){return p.base}).sort(function(a,b){return a-b});
+  return Math.max(0,t.left-free.slice(0,need).reduce(function(a,b){return a+b},0))}
+function addMany(){var lines=$('bulk').value.split('\n').map(function(x){return x.trim()}).filter(Boolean),k=$('pc').value,r=$('pr').value;if(!lines.length)return say('নাম লিখুন');
+  change(function(d){var added=0,bad=[];lines.forEach(function(l){var a=l.split(/[,，]/),n=a[0].trim(),b=Number((a[1]||'').trim())||Number((d.base||{})[k]);
+    if(!n||!(b>0)||d.players.some(function(p){return norm(p.name)===norm(n)}))return bad.push(l);d.players.push({name:n,base:b,role:r,cat:k,photo:''});added++});
+    $('bulk').value=bad.join('\n');return added+' জন যোগ হয়েছে'+(bad.length?', '+bad.length+' টি বাদ (ডুপ্লিকেট বা দাম নেই)':'')})}
+function editPlayer(name){var p=(D.players||[]).find(function(p){return p.name===name});if(!p)return;
+  var n=prompt('নাম',p.name);if(n===null)return;var b=prompt('বেস প্রাইস',p.base);if(b===null)return;n=n.trim();b=Number(b);if(!n||!(b>0))return say('সঠিক নাম ও দাম দিন');
+  change(function(d){var x=d.players.find(function(p){return p.name===name});if(!x)return 'প্লেয়ার পাওয়া যায়নি';
+    if(d.players.some(function(p){return p!==x&&norm(p.name)===norm(n)}))return 'এই নামে প্লেয়ার আগে থেকেই আছে';
+    if(d.last&&d.last.n===x.name)d.last.n=n;x.name=n;x.base=b;return 'প্লেয়ার আপডেট হয়েছে'})}
+function editPhoto(name){var f=document.createElement('input');f.type='file';f.accept='image/*';
+  f.onchange=function(){var img=new Image();img.onload=function(){var k=Math.min(1,240/Math.max(img.width,img.height)),v=document.createElement('canvas');v.width=img.width*k;v.height=img.height*k;v.getContext('2d').drawImage(img,0,0,v.width,v.height);var data=v.toDataURL('image/jpeg',0.8);
+    change(function(d){var x=d.players.find(function(p){return p.name===name});if(!x)return 'প্লেয়ার পাওয়া যায়নি';x.photo=data;return 'ছবি বদলানো হয়েছে'})};img.src=URL.createObjectURL(f.files[0])};f.click()}
+function saveImage(){var P=D.players||[],rows=[];
+  (D.teams||[]).forEach(function(t){rows.push({h:1,c:look(t).c,x:t.name+' (বাকি '+t.left+')'});P.filter(function(p){return p.team===t.name}).forEach(function(p,i){rows.push({x:(i+1)+'. '+p.name+' - '+p.price})})});
+  var v=document.createElement('canvas');v.width=900;v.height=140+rows.length*52;var g=v.getContext('2d');g.fillStyle='#0c1f17';g.fillRect(0,0,900,v.height);
+  g.fillStyle='#ffcf4a';g.font='bold 44px sans-serif';g.fillText('ক্রিকেট নিলামের ফলাফল',40,75);
+  rows.forEach(function(r,i){var y=120+i*52;if(r.h){g.fillStyle=r.c;g.fillRect(25,y,850,46)}g.fillStyle='#fff';g.font=(r.h?'bold ':'')+'30px sans-serif';g.fillText(r.x,45,y+34,820)});
+  var a=document.createElement('a');a.href=v.toDataURL('image/png');a.download='auction-result.png';document.body.appendChild(a);a.click();a.remove()}
 function draw(){
   effects();
   var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();
@@ -244,7 +274,7 @@ function raise(x){
   if(full(D,t))return say('আপনার স্কোয়াড পূর্ণ');
   curRef.transaction(function(c){
     if(!c)return c;
-    err=now()>c.end?'সময় শেষ':c.bid!==seen?'দাম বদলে গেছে, আবার চাপুন':c.lead===m?'আপনিই এগিয়ে আছেন':c.bid+x>t.left?'বাজেটে কুলাবে না':'';
+    err=c.paused?'বিরতি চলছে':now()>c.end?'সময় শেষ':c.bid!==seen?'দাম বদলে গেছে, আবার চাপুন':c.lead===m?'আপনিই এগিয়ে আছেন':c.bid+x>t.left?'বাজেটে কুলাবে না':'';
     if(err)return;
     c.bid+=x;c.lead=m;c.h=(c.h||[]).concat([{t:t.name,b:c.bid}]);c.end=now()+secs(D)*1000;return c;
   },function(e){say(e?'বিড হয়নি: '+e.message:err||'লাইভ ✅')});
@@ -307,7 +337,7 @@ try{
     $('login').hidden=true;$('app').hidden=false;$('admin').hidden=!admin;$('navad').hidden=!admin;say('লাইভ ✅');
     ref.on('value',function(s){D=s.val()||{};render()},function(e){say('ডেটা পড়া যাচ্ছে না: '+e.message)});
   });
-  setInterval(function(){var c=D.cur,l=c?Math.ceil((c.end-now())/1000):0;$('time').className=c&&l>0&&l<=5?'hot':'';if(c&&l>0&&l<=5&&l!==ticked)beep(520,0.1);ticked=l;$('time').textContent=!c?'':l>0?'সময়: '+l+' সেকেন্ড':'সময় শেষ!'},250);
+  setInterval(function(){var c=D.cur,l=c?Math.ceil((c.end-now())/1000):0;$('time').className=c&&l>0&&l<=5?'hot':'';if(c&&l>0&&l<=5&&l!==ticked)beep(520,0.1);ticked=l;$('time').textContent=!c?'':c.paused?'⏸ বিরতি':l>0?'সময়: '+l+' সেকেন্ড':'সময় শেষ!'},250);
 }catch(e){say('ত্রুটি: '+e.message)}
 </script>
 </body>

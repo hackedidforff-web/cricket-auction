@@ -80,6 +80,40 @@ body{padding-bottom:110px}
 #pop::after{left:30px;animation-duration:4.5s;opacity:.6}
 @keyframes fall{to{transform:translateY(50%)}}
 @media (prefers-reduced-motion:reduce){header::after,#pop::before,#pop::after{display:none}#bids button,#time.hot{animation:none}}
+:root{--bg:#070605;--card:#15120b;--line:#5c4817;--gold:#f2c14e;--green:#a67c1a;--text:#f8f1dc}
+body{background:radial-gradient(ellipse at 50% 0,#3a2c0a,transparent 55%),#070605 fixed}
+header{background:linear-gradient(160deg,#241c09,#050403 70%);border:1px solid #8a6b1f;border-bottom:3px solid var(--gold);box-shadow:0 8px 26px #f2c14e33}
+header h1::before{content:"👑";display:block;font-size:1.3rem;color:#fff;line-height:1.2}
+input,select,textarea{background:#0d0b07;border-color:var(--line)}
+button{background:linear-gradient(180deg,#f7d774,#b8860b);color:#1c1402;border:1px solid #ffe9a3}
+button.del,button[onclick^="cancel"]{background:linear-gradient(180deg,#a3242c,#5e0d13);color:#fff;border-color:#c9555c}
+button[onclick^="unsold"],.bar button{background:#1c170c;color:var(--gold);border-color:var(--line)}
+#live{border-color:var(--c,#b8860b);background:linear-gradient(165deg,color-mix(in srgb,var(--c,#6b5110) 30%,#14110a),#0a0906 75%);box-shadow:0 0 30px -6px var(--c,#f2c14e)}
+.card,details{background:linear-gradient(160deg,#1b170d,#0d0b07);border:1px solid var(--line)}
+.team{border:1px solid var(--c);border-left:8px solid var(--c);background:linear-gradient(120deg,color-mix(in srgb,var(--c) 32%,#0d0b07),#0d0b07 72%);box-shadow:0 0 0 1px #f2c14e33,0 6px 16px #000a}
+nav{background:#0b0905f2;border-top:2px solid #b8860b}
+nav button{background:none;border:0;color:#c9b98c}nav button.on{background:#241c09;color:var(--gold);border:1px solid var(--line)}
+#pick button{background:linear-gradient(120deg,var(--c,#3a2c0a),#0d0b07);color:#fff;border-color:var(--line)}
+#pop{background:radial-gradient(circle,color-mix(in srgb,var(--c,#7a5c12) 55%,#070605),#030302 75%)}
+:root{--bg:#050b2e;--card:#0d1a5c;--line:#3551c9;--gold:#ffd34d;--text:#fff}
+body{background:radial-gradient(ellipse at 50% 0,#2b4bd6aa,transparent 55%),radial-gradient(circle at 100% 70%,#7a1fa255,transparent 45%),#050b2e fixed}
+header{background:linear-gradient(110deg,#0a1a6e,#19399f 55%,#5b1c9c);border:0;border-bottom:4px solid var(--gold);box-shadow:0 8px 26px #2b4bd688}
+header h1::before{content:"🏆"}
+input,select,textarea{background:#08124a;border-color:var(--line)}
+button{background:linear-gradient(90deg,#ff7a18,#e8246b);color:#fff;border:0}
+button[onclick^="unsold"],.bar button{background:#122580;color:#fff;border:1px solid var(--line)}
+button.del,button[onclick^="cancel"]{background:linear-gradient(180deg,#c22f45,#7d1230);color:#fff;border:0}
+#bids button{background:linear-gradient(180deg,#ffe58a,#f5a800);color:#0a1250}
+#live{border-color:var(--c,var(--gold));background:linear-gradient(170deg,color-mix(in srgb,var(--c,#2b4bd6) 45%,#0d1a5c),#08114a 75%);box-shadow:0 0 34px -6px var(--c,#4d6dff)}
+#live h2{background:linear-gradient(90deg,transparent,#000a,transparent);border:0;border-top:2px solid var(--gold);border-bottom:2px solid var(--gold);border-radius:0}
+#time{background:#c8102e;border-color:#fff}
+.card,details{background:linear-gradient(160deg,#122580,#0a1450);border:1px solid var(--line)}
+.team{border:1px solid var(--c);border-left:8px solid var(--c);background:linear-gradient(110deg,color-mix(in srgb,var(--c) 55%,#0a1450),#0a1450 75%)}
+h3{border-left:0;padding:6px 12px;background:linear-gradient(90deg,#e8246b,transparent);border-radius:8px}
+nav{background:#08114af2;border-top:3px solid var(--gold)}
+nav button{background:none;border:0;color:#c5ceff}nav button.on{background:#1b2f93;color:var(--gold);border:0}
+#pick button{background:linear-gradient(110deg,var(--c,#2b4bd6),#0a1450);border:1px solid #ffffff33}
+#pop{background:radial-gradient(circle,color-mix(in srgb,var(--c,#2b4bd6) 65%,#050b2e),#02051a 75%)}
 </style>
 </head>
 <body>

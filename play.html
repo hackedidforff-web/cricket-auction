@@ -49,6 +49,9 @@ nav button{box-shadow:none;background:none}
 #pop{background:radial-gradient(circle,color-mix(in srgb,var(--c,#1d6b4a) 60%,#06100c),#06100c 75%)}
 .squad{clear:both;padding-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
 .row{clear:both;display:flex;gap:8px;padding-top:8px}.row button{flex:1;margin:0;padding:7px 4px;font-size:.85rem}
+#hist{max-height:180px;overflow:auto;font-size:.95rem}#hist p{margin:2px 0;border-bottom:1px solid #ffffff18}
+body.tv{max-width:none;padding-bottom:10px}.tv header,.tv nav,.tv #msg,.tv .bar,.tv #bidbox,.tv #hist{display:none!important}
+.tv #live img{width:min(70vw,45vh)}.tv #live img.logo{width:14vmin}.tv #live h2{font-size:9vmin}.tv #live p{font-size:5vmin}.tv #time{font-size:7vmin}
 </style>
 </head>
 <body>
@@ -58,9 +61,11 @@ nav button{box-shadow:none;background:none}
 <div id="app" hidden><div class="bar"><p id="who"></p><button id="out" onclick="firebase.auth().signOut().then(function(){location.reload()})">লগআউট</button></div>
 <section class="tab">
 <div id="pick"></div>
+<div id="lot" hidden><select id="lc"><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option><option value="">ক্যাটাগরি নেই</option></select><button onclick="lottery()">🎲 লটারি করে নিলামে তুলুন</button></div>
 <div id="live"></div>
 <h2 id="time"></h2>
 <div id="bidbox"><div class="grid" id="bids"></div></div>
+<button id="tvb" onclick="tv()">🖥️ বড় স্ক্রিন</button>
 </section>
 <section class="tab" hidden><h3>টিম</h3><div id="teams"></div></section>
 <section class="tab" hidden><h3>বিক্রির ফলাফল</h3><div id="results"></div><button onclick="share()">ফলাফল WhatsApp-এ পাঠান</button></section>
@@ -70,6 +75,7 @@ nav button{box-shadow:none;background:none}
 <p>বিড বাটন (কমা দিয়ে লিখুন, ইংরেজি সংখ্যায়)</p><input id="inc" placeholder="যেমন: 500,1000,2000,5000"><button onclick="setInc()">বাটন সেভ করুন</button>
 <p>টাইমার (সেকেন্ড, ১০ থেকে ৩০০)</p><input id="sec" type="number" placeholder="30"><button onclick="setSec()">টাইমার সেভ করুন</button>
 <p>প্রতি টিমে সর্বোচ্চ প্লেয়ার (০ দিলে সীমা নেই)</p><input id="mx" type="number" placeholder="যেমন: 11"><button onclick="setMax()">সীমা সেভ করুন</button></details>
+<details><summary>ক্যাটাগরির বেস প্রাইস</summary><input id="bp0" type="number" placeholder="ক্যাটাগরি A+ এর বেস প্রাইস"><input id="bp1" type="number" placeholder="ক্যাটাগরি A এর বেস প্রাইস"><input id="bp2" type="number" placeholder="ক্যাটাগরি B এর বেস প্রাইস"><input id="bp3" type="number" placeholder="ক্যাটাগরি C এর বেস প্রাইস"><button onclick="setBase()">দাম সেভ করুন</button></details>
 <details><summary>টিম যোগ করুন</summary><button onclick="invite()">মালিকদের লিংক পাঠান</button><button onclick="inviteViewers()">দর্শকদের লিংক পাঠান</button><input id="tn" placeholder="টিমের নাম"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button></details>
 <details open><summary>প্লেয়ার যোগ করুন</summary><input id="pn" placeholder="প্লেয়ারের নাম"><p>ছবি (না দিলেও চলবে)</p><input id="ph" type="file" accept="image/*"><select id="pr"><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select><select id="pc"><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option></select><input id="pb" type="number" placeholder="শুরুর দাম"><button onclick="addPlayer()">প্লেয়ার যোগ করুন</button></details>
 <button class="del" onclick="if(this.dataset.a){change(function(d){d.teams=[];d.players=[];d.cur=null;d.last=null});delete this.dataset.a;this.textContent='সব মুছুন'}else{this.dataset.a=1;this.textContent='নিশ্চিত? আবার চাপুন'}">সব মুছুন</button>
@@ -95,7 +101,7 @@ function change(fn){
     return d;
   },function(e){say(e?'সেভ হয়নি: '+e.message:err)});
 }
-function render(){draw();deco();group()}
+function render(){draw();deco();group();extras()}
 var KINDS=[[/sultan/i,'#7b3fc4','<path d="M25 68L20 34l18 14 12-22 12 22 18-14-5 34z"/>'],
 [/bl?[au]ster/i,'#e8641c','<path d="M56 18L28 56h18l-6 28 32-42H52z"/>'],
 [/titan/i,'#1f6fd1','<path d="M16 72l24-42 10 17 10-17 24 42z"/>'],
@@ -160,6 +166,24 @@ function group(){
   var c=D.cur,h2=$('live').querySelector('h2');
   if(c&&h2&&P[c.i].cat){var t=document.createElement('p');t.textContent='ক্যাটাগরি '+P[c.i].cat+' · '+P[c.i].role;h2.after(t)}
 }
+function setBase(){
+  var set={},ok=false;['A+','A','B','C'].forEach(function(k,i){var v=Number($('bp'+i).value);if(v>0){set[k]=v;ok=true}});
+  if(!ok)return say('অন্তত একটা দাম দিন');
+  change(function(d){d.base=d.base||{};for(var k in set)d.base[k]=set[k];
+    d.players.forEach(function(p,i){if(!p.team&&set[p.cat]&&!(d.cur&&d.cur.i===i))p.base=set[p.cat]});return 'বেস প্রাইস সেভ হয়েছে'})}
+function lottery(){
+  if(D.cur)return;var k=$('lc').value,free=[],skipped=[];
+  (D.players||[]).forEach(function(p,i){if(!p.team&&(p.cat||'')===k)(p.unsold?skipped:free).push(i)});
+  var list=free.length?free:skipped;if(!list.length)return say('এই ক্যাটাগরিতে কোনো প্লেয়ার বাকি নেই');
+  start(list[Math.floor(Math.random()*list.length)])}
+function tv(){var on=document.body.classList.toggle('tv');$('tvb').textContent=on?'বড় স্ক্রিন বন্ধ করুন':'🖥️ বড় স্ক্রিন';
+  try{if(on)document.documentElement.requestFullscreen().catch(function(){});else if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+function extras(){
+  var c=D.cur;$('lot').hidden=!admin||!!c;
+  if(!c||!c.h)return;
+  var box=document.createElement('div');box.id='hist';
+  Object.keys(c.h).map(function(k){return c.h[k]}).reverse().forEach(function(x){var e=document.createElement('p');e.textContent=x.t+' — '+x.b;box.appendChild(e)});
+  $('live').appendChild(box)}
 function draw(){
   effects();
   var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();
@@ -203,8 +227,8 @@ function delPlayer(i){var q=(D.players||[])[i];if(!q)return;if(!confirm(q.name+'
 function secs(d){return d.secs||30}
 function setSec(){var n=Math.round(Number($('sec').value));if(!(n>=10&&n<=300))return say('১০ থেকে ৩০০ এর মধ্যে দিন');change(function(d){d.secs=n;return 'টাইমার সেভ হয়েছে'})}
 function pic(p,w){return p.photo&&p.photo.indexOf('data:image/')===0?'<img src="'+esc(p.photo)+'" width="'+w+'" style="border-radius:12px;vertical-align:middle">':''}
-function addPlayer(){var n=$('pn').value.trim(),b=Number($('pb').value),r=$('pr').value,k=$('pc').value,f=$('ph').files&&$('ph').files[0];if(!n||!(b>0))return say('নাম ও দাম দিন');
-  function save(photo){change(function(d){if(d.players.some(function(p){return norm(p.name)===norm(n)}))return 'এই নামে প্লেয়ার আগে থেকেই আছে';d.players.push({name:n,base:b,role:r,cat:k,photo:photo});$('pn').value='';$('ph').value='';return 'প্লেয়ার যোগ হয়েছে'})}
+function addPlayer(){var n=$('pn').value.trim(),b=Number($('pb').value),r=$('pr').value,k=$('pc').value,f=$('ph').files&&$('ph').files[0];if(!(b>0))b=(D.base||{})[k];if(!n||!(b>0))return say('নাম ও দাম দিন');
+  function save(photo){change(function(d){if(d.players.some(function(p){return norm(p.name)===norm(n)}))return 'এই নামে প্লেয়ার আগে থেকেই আছে';d.players.push({name:n,base:b,role:r,cat:k,photo:photo});$('pn').value='';$('pb').value='';$('ph').value='';return 'প্লেয়ার যোগ হয়েছে'})}
   if(!f)return save('');
   var img=new Image(),url=URL.createObjectURL(f);
   img.onload=function(){var k=Math.min(1,240/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);save(cv.toDataURL('image/jpeg',0.7))};
@@ -219,7 +243,7 @@ function raise(x){
     if(!c)return c;
     err=now()>c.end?'সময় শেষ':c.bid!==seen?'দাম বদলে গেছে, আবার চাপুন':c.lead===m?'আপনিই এগিয়ে আছেন':c.bid+x>t.left?'বাজেটে কুলাবে না':'';
     if(err)return;
-    c.bid+=x;c.lead=m;c.end=now()+secs(D)*1000;return c;
+    c.bid+=x;c.lead=m;c.h=(c.h||[]).concat([{t:t.name,b:c.bid}]);c.end=now()+secs(D)*1000;return c;
   },function(e){say(e?'বিড হয়নি: '+e.message:err||'লাইভ ✅')});
 }
 function lm(t){$('lm').textContent=t}

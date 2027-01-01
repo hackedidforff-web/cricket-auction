@@ -61,6 +61,7 @@ textarea{font:inherit;width:100%;padding:10px;border-radius:10px;background:#0a1
 <div id="login"><button onclick="owner()">টিম মালিক হিসেবে ঢুকুন</button><details><summary>অ্যাডমিন লগইন</summary><input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড"><button id="go" onclick="doLogin()">লগইন</button></details><button onclick="watch()">👀 দর্শক হিসেবে দেখুন</button><p id="lm" style="color:#ffd54a"></p></div>
 <div id="app" hidden><div class="bar"><p id="who"></p><button id="out" onclick="leave()">লগআউট</button></div>
 <section class="tab">
+<div id="note" class="card" hidden style="text-align:center;border-color:var(--gold);font-weight:700"></div>
 <div id="pick"></div>
 <div id="lot" hidden><select id="lc"><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option><option value="">ক্যাটাগরি নেই</option></select><button onclick="lottery()">🎲 লটারি করে নিলামে তুলুন</button></div>
 <div id="live"></div>
@@ -69,7 +70,7 @@ textarea{font:inherit;width:100%;padding:10px;border-radius:10px;background:#0a1
 <button id="tvb" onclick="tv()">🖥️ বড় স্ক্রিন</button>
 </section>
 <section class="tab" hidden><h3>টিম</h3><div id="teams"></div></section>
-<section class="tab" hidden><h3>বিক্রির ফলাফল</h3><div id="results"></div><button onclick="share()">ফলাফল WhatsApp-এ পাঠান</button><button onclick="saveImage()">ফলাফল ছবি হিসেবে ডাউনলোড</button></section>
+<section class="tab" hidden><h3>বিক্রির ফলাফল</h3><div id="summary"></div><div id="results"></div><button onclick="share()">ফলাফল WhatsApp-এ পাঠান</button><button onclick="saveImage()">ফলাফল ছবি হিসেবে ডাউনলোড</button></section>
 <section class="tab" hidden><h3>প্লেয়ার</h3><div class="row"><select id="fc" onchange="render()"><option value="">সব ক্যাটাগরি</option><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option></select><select id="fr" onchange="render()"><option value="">সব ধরন</option><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select></div><input id="find" placeholder="🔍 নাম দিয়ে খুঁজুন" oninput="render()"><div id="players"></div></section>
 <section class="tab" hidden><div id="admin" hidden>
 <details><summary>নিলামের সেটিং</summary>
@@ -79,6 +80,9 @@ textarea{font:inherit;width:100%;padding:10px;border-radius:10px;background:#0a1
 <details><summary>অনেক প্লেয়ার একসাথে যোগ</summary><p>প্রতি লাইনে: নাম, দাম (দাম না দিলে ক্যাটাগরির বেস প্রাইস)। ক্যাটাগরি ও ধরন উপরের প্লেয়ার ফর্ম থেকে নেওয়া হবে।</p><textarea id="bulk" rows="6"></textarea><button onclick="addMany()">সবাইকে যোগ করুন</button></details>
 <details><summary>প্রতি টিমে কমপক্ষে প্লেয়ার</summary><input id="mn" type="number" placeholder="যেমন: 11"><button onclick="setMin()">সেভ করুন</button></details>
 <details><summary>অধিনায়ক ও আইকন প্লেয়ার</summary><select id="xp"></select><select id="xt"></select><select id="xk"><option>অধিনায়ক</option><option>আইকন</option></select><input id="xv" type="number" placeholder="দাম (ফাঁকা রাখলে ০)"><button onclick="assign()">টিমে বসান</button><div id="xl"></div></details>
+<details><summary>ঘোষণা</summary><input id="nt" maxlength="200" placeholder="যেমন: ১০ মিনিট বিরতি"><button onclick="setNote($('nt').value)">সবাইকে দেখান</button><button class="del" onclick="setNote('')">ঘোষণা সরান</button></details>
+<details><summary>অনলাইনে কে আছে</summary><div id="on"></div></details>
+<details><summary>ব্যাকআপ</summary><button onclick="backup()">ব্যাকআপ ডাউনলোড</button><p>ফাইল থেকে ফিরিয়ে আনুন (বর্তমান সব তথ্য বদলে যাবে)</p><input id="rf" type="file" accept=".json,application/json" onchange="restore(this)"></details>
 <details><summary>ক্যাটাগরির বেস প্রাইস</summary><input id="bp0" type="number" placeholder="ক্যাটাগরি A+ এর বেস প্রাইস"><input id="bp1" type="number" placeholder="ক্যাটাগরি A এর বেস প্রাইস"><input id="bp2" type="number" placeholder="ক্যাটাগরি B এর বেস প্রাইস"><input id="bp3" type="number" placeholder="ক্যাটাগরি C এর বেস প্রাইস"><button onclick="setBase()">দাম সেভ করুন</button></details>
 <details><summary>টিম যোগ করুন</summary><button onclick="invite()">মালিকদের লিংক পাঠান</button><button onclick="inviteViewers()">দর্শকদের লিংক পাঠান</button><input id="tn" placeholder="টিমের নাম"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button></details>
 <details open><summary>প্লেয়ার যোগ করুন</summary><input id="pn" placeholder="প্লেয়ারের নাম"><p>ছবি (না দিলেও চলবে)</p><input id="ph" type="file" accept="image/*"><select id="pr"><option>ব্যাটার</option><option>বোলার</option><option>অলরাউন্ডার</option><option>উইকেটকিপার</option></select><select id="pc"><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option></select><input id="pb" type="number" placeholder="শুরুর দাম"><button onclick="addPlayer()">প্লেয়ার যোগ করুন</button></details>
@@ -105,7 +109,7 @@ function change(fn){
     return d;
   },function(e){say(e?'সেভ হয়নি: '+e.message:err)});
 }
-function render(){draw();deco();group();extras();presets()}
+function render(){draw();deco();group();extras();presets();more()}
 var KINDS=[[/sultan/i,'#7b3fc4','<path d="M25 68L20 34l18 14 12-22 12 22 18-14-5 34z"/>'],
 [/bl?[au]ster/i,'#e8641c','<path d="M56 18L28 56h18l-6 28 32-42H52z"/>'],
 [/titan/i,'#1f6fd1','<path d="M16 72l24-42 10 17 10-17 24 42z"/>'],
@@ -234,6 +238,33 @@ function presets(){var P=D.players||[],T=D.teams||[];
 function leave(){var u=firebase.auth().currentUser;if(!u)return;
   if(u.isAnonymous&&myTeam()!==''&&!confirm('বের হলে এই ফোন থেকে আপনার টিম ছুটে যাবে। আবার নিতে অ্যাডমিনকে "মালিক সরান" চাপতে হবে। বের হবেন?'))return;
   history.replaceState(null,'',location.pathname);document.body.classList.remove('tv');tab(0);ref.off();firebase.auth().signOut().then(function(){location.reload()})}
+function setNote(t){t=t.trim();change(function(d){d.note=t;return t?'ঘোষণা পাঠানো হয়েছে':'ঘোষণা সরানো হয়েছে'});$('nt').value=''}
+var online=null,presence=false;
+function startPresence(){if(presence||!uid)return;presence=true;var db=firebase.database(),me=db.ref('online/'+uid);
+  db.ref('.info/connected').on('value',function(s){if(s.val()){me.onDisconnect().remove();me.set(true).catch(function(){})}});
+  if(admin)db.ref('online').on('value',function(s){online=s.val()||{};render()},function(){online=null})}
+function more(){
+  startPresence();
+  $('note').hidden=!D.note;$('note').textContent=D.note?'📢 '+D.note:'';
+  var T=D.teams||[],P=D.players||[],on=$('on');on.textContent='';
+  function line(box,t){var e=document.createElement('p');e.textContent=t;box.appendChild(e)}
+  if(!online)line(on,'দেখা যাচ্ছে না। Firebase-এর নতুন Rules বসান।');
+  else{T.forEach(function(t){line(on,(t.uid&&online[t.uid]?'🟢 ':'⚪ ')+t.name+(t.uid?'':' (মালিক নেই)'))});line(on,'মোট সংযুক্ত ফোন: '+Object.keys(online).length)}
+  var sum=$('summary'),sold=P.filter(function(p){return p.team});sum.textContent='';
+  if(!sold.length)return;
+  sum.className='card';
+  var top=sold.reduce(function(a,p){return p.price>a.price?p:a});
+  line(sum,'🏆 সবচেয়ে দামি: '+top.name+' — '+top.price+' ('+top.team+')');
+  T.map(function(t){return {n:t.name,x:sold.filter(function(p){return p.team===t.name}).reduce(function(a,p){return a+p.price},0)}}).sort(function(a,b){return b.x-a.x}).forEach(function(r){line(sum,r.n+': খরচ '+r.x)})}
+function backup(){var copy=Object.assign({},D);delete copy.cur;
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(copy)],{type:'application/json'}));a.download='auction-backup-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove()}
+function restore(input){var f=input.files[0];if(!f||!admin)return;var r=new FileReader();
+  r.onload=function(){var x;try{x=JSON.parse(r.result)}catch(e){x=null}input.value='';
+    if(D.cur)return say('নিলাম চলাকালে ফিরিয়ে আনা যাবে না');
+    if(!x||!Array.isArray(x.teams)||!Array.isArray(x.players))return say('এটা সঠিক ব্যাকআপ ফাইল নয়');
+    if(!confirm(x.teams.length+' টিম ও '+x.players.length+' প্লেয়ারের ব্যাকআপ বসাবেন? বর্তমান সব তথ্য বদলে যাবে।'))return;
+    delete x.cur;ref.set(x).then(function(){say('ব্যাকআপ ফিরিয়ে আনা হয়েছে')}).catch(function(e){say('হয়নি: '+e.message)})};
+  r.readAsText(f)}
 function draw(){
   effects();
   var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();

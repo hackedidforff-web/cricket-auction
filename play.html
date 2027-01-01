@@ -233,7 +233,7 @@ function presets(){var P=D.players||[],T=D.teams||[];
     var q=P.find(function(p){return p.tag&&p.team===t.name&&e.textContent==='• '+p.name+' ('+p.price+')'});if(q)e.append(q.tag==='অধিনায়ক'?' © অধিনায়ক':' ⭐ আইকন')})})}
 function leave(){var u=firebase.auth().currentUser;if(!u)return;
   if(u.isAnonymous&&myTeam()!==''&&!confirm('বের হলে এই ফোন থেকে আপনার টিম ছুটে যাবে। আবার নিতে অ্যাডমিনকে "মালিক সরান" চাপতে হবে। বের হবেন?'))return;
-  history.replaceState(null,'',location.pathname);document.body.classList.remove('tv');tab(0);firebase.auth().signOut()}
+  history.replaceState(null,'',location.pathname);document.body.classList.remove('tv');tab(0);ref.off();firebase.auth().signOut().then(function(){location.reload()})}
 function draw(){
   effects();
   var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();

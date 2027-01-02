@@ -123,6 +123,7 @@ nav button{background:none;border:0;color:#c5ceff}nav button.on{background:#1b2f
 <div id="app" hidden><div class="bar"><p id="who"></p><button id="out" onclick="leave()">লগআউট</button></div>
 <section class="tab">
 <div id="note" class="card" hidden style="text-align:center;border-color:var(--gold);font-weight:700"></div>
+<p id="rn" style="text-align:center;font-weight:700"></p>
 <div id="pick"></div>
 <div id="lot" hidden><select id="lc"><option value="A+">ক্যাটাগরি A+</option><option value="A">ক্যাটাগরি A</option><option value="B">ক্যাটাগরি B</option><option value="C">ক্যাটাগরি C</option><option value="">ক্যাটাগরি নেই</option></select><button onclick="lottery()">🎲 লটারি করে নিলামে তুলুন</button></div>
 <div id="live"></div>
@@ -143,6 +144,7 @@ nav button{background:none;border:0;color:#c5ceff}nav button.on{background:#1b2f
 <details><summary>অধিনায়ক ও আইকন প্লেয়ার</summary><select id="xp"></select><select id="xt"></select><select id="xk"><option>অধিনায়ক</option><option>আইকন</option></select><input id="xv" type="number" placeholder="দাম (ফাঁকা রাখলে ০)"><button onclick="assign()">টিমে বসান</button><div id="xl"></div></details>
 <details><summary>ঘোষণা</summary><input id="nt" maxlength="200" placeholder="যেমন: ১০ মিনিট বিরতি"><button onclick="setNote($('nt').value)">সবাইকে দেখান</button><button class="del" onclick="setNote('')">ঘোষণা সরান</button></details>
 <details><summary>অনলাইনে কে আছে</summary><div id="on"></div></details>
+<details><summary>ড্রাফট রুম (টুর্নামেন্ট)</summary><input id="rmn" maxlength="40" placeholder="নতুন টুর্নামেন্টের নাম"><label><input id="rmc" type="checkbox" checked style="width:auto"> এই রুমের টিম, লোগো ও সেটিং কপি করুন</label><button onclick="newRoom()">নতুন রুম খুলুন</button><div id="rml"></div></details>
 <details><summary>ব্যাকআপ</summary><button onclick="backup()">ব্যাকআপ ডাউনলোড</button><p>ফাইল থেকে ফিরিয়ে আনুন (বর্তমান সব তথ্য বদলে যাবে)</p><input id="rf" type="file" accept=".json,application/json" onchange="restore(this)"></details>
 <details><summary>ক্যাটাগরির বেস প্রাইস</summary><input id="bp0" type="number" placeholder="ক্যাটাগরি A+ এর বেস প্রাইস"><input id="bp1" type="number" placeholder="ক্যাটাগরি A এর বেস প্রাইস"><input id="bp2" type="number" placeholder="ক্যাটাগরি B এর বেস প্রাইস"><input id="bp3" type="number" placeholder="ক্যাটাগরি C এর বেস প্রাইস"><button onclick="setBase()">দাম সেভ করুন</button></details>
 <details><summary>টিম যোগ করুন</summary><button onclick="invite()">মালিকদের লিংক পাঠান</button><button onclick="inviteViewers()">দর্শকদের লিংক পাঠান</button><input id="tn" placeholder="টিমের নাম"><input id="tb" type="number" placeholder="বাজেট"><button onclick="addTeam()">টিম যোগ করুন</button></details>
@@ -156,6 +158,7 @@ nav button{background:none;border:0;color:#c5ceff}nav button.on{background:#1b2f
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
+var ROOM=(new URLSearchParams(location.search).get('room')||'').replace(/[^a-z0-9]/g,''),BASE=ROOM?'rooms/'+ROOM:'auction';
 var admin=false,D={},offset=0,ref,curRef,email='';
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
@@ -170,7 +173,7 @@ function change(fn){
     return d;
   },function(e){say(e?'সেভ হয়নি: '+e.message:err)});
 }
-function render(){draw();deco();group();extras();presets();more()}
+function render(){draw();deco();group();extras();presets();more();rooms()}
 var KINDS=[[/sultan/i,'#7b3fc4','<path d="M25 68L20 34l18 14 12-22 12 22 18-14-5 34z"/>'],
 [/bl?[au]ster/i,'#e8641c','<path d="M56 18L28 56h18l-6 28 32-42H52z"/>'],
 [/titan/i,'#1f6fd1','<path d="M16 72l24-42 10 17 10-17 24 42z"/>'],
@@ -298,7 +301,7 @@ function presets(){var P=D.players||[],T=D.teams||[];
     var q=P.find(function(p){return p.tag&&p.team===t.name&&e.textContent==='• '+p.name+' ('+p.price+')'});if(q)e.append(q.tag==='অধিনায়ক'?' © অধিনায়ক':' ⭐ আইকন')})})}
 function leave(){var u=firebase.auth().currentUser;if(!u)return;
   if(u.isAnonymous&&myTeam()!==''&&!confirm('বের হলে এই ফোন থেকে আপনার টিম ছুটে যাবে। আবার নিতে অ্যাডমিনকে "মালিক সরান" চাপতে হবে। বের হবেন?'))return;
-  history.replaceState(null,'',location.pathname);document.body.classList.remove('tv');tab(0);ref.off();firebase.auth().signOut().then(function(){location.reload()})}
+  history.replaceState(null,'',location.pathname+location.search);document.body.classList.remove('tv');tab(0);ref.off();firebase.auth().signOut().then(function(){location.reload()})}
 function setNote(t){t=t.trim();change(function(d){d.note=t;return t?'ঘোষণা পাঠানো হয়েছে':'ঘোষণা সরানো হয়েছে'});$('nt').value=''}
 var online=null,presence=false;
 function startPresence(){if(presence||!uid)return;presence=true;var db=firebase.database(),me=db.ref('online/'+uid);
@@ -326,6 +329,26 @@ function restore(input){var f=input.files[0];if(!f||!admin)return;var r=new File
     if(!confirm(x.teams.length+' টিম ও '+x.players.length+' প্লেয়ারের ব্যাকআপ বসাবেন? বর্তমান সব তথ্য বদলে যাবে।'))return;
     delete x.cur;ref.set(x).then(function(){say('ব্যাকআপ ফিরিয়ে আনা হয়েছে')}).catch(function(e){say('হয়নি: '+e.message)})};
   r.readAsText(f)}
+var roomList={},roomsOn=false;
+function goRoom(id){location.href=location.pathname+(id?'?room='+id:'')}
+function rooms(){
+  $('rn').textContent=ROOM?'🏟️ '+(D.title||'রুম পাওয়া যায়নি'):'';
+  if(admin&&!roomsOn){roomsOn=true;firebase.database().ref('roomlist').on('value',function(s){roomList=s.val()||{};render()},function(){roomList=null})}
+  var box=$('rml');box.textContent='';
+  if(!roomList){box.textContent='Firebase-এর নতুন Rules বসান।';return}
+  [['','প্রথম ড্রাফট']].concat(Object.keys(roomList).map(function(k){return [k,roomList[k]]})).forEach(function(r){
+    var row=document.createElement('div');row.className='row';
+    var b=document.createElement('button');b.textContent=(r[0]===ROOM?'✅ ':'')+r[1];b.onclick=function(){goRoom(r[0])};row.appendChild(b);
+    if(r[0]&&r[0]!==ROOM){var x=document.createElement('button');x.className='del';x.textContent='মুছুন';x.style.flex='0 0 70px';x.onclick=function(){delRoom(r[0],r[1])};row.appendChild(x)}
+    box.appendChild(row)})}
+function newRoom(){var n=$('rmn').value.trim();if(!n)return say('নাম দিন');var id='r'+Date.now().toString(36),data={title:n};
+  if($('rmc').checked){var P=D.players||[];
+    data.teams=(D.teams||[]).map(function(t){var spent=P.filter(function(p){return p.team===t.name}).reduce(function(a,p){return a+p.price},0),x={name:t.name,left:t.left+spent};if(t.logo){x.logo=t.logo;x.color=t.color}return x});
+    ['incs','step','base','max','min','dur'].forEach(function(k){if(D[k]!==undefined)data[k]=D[k]})}
+  var db=firebase.database();
+  db.ref('rooms/'+id).set(data).then(function(){return db.ref('roomlist/'+id).set(n)}).then(function(){goRoom(id)}).catch(function(e){say('রুম খোলা যায়নি, নতুন Rules বসান: '+e.message)})}
+function delRoom(id,n){if(!confirm(n+' রুমের সব তথ্য মুছে যাবে। মুছবেন?'))return;var db=firebase.database();
+  db.ref('rooms/'+id).remove().then(function(){return db.ref('roomlist/'+id).remove()}).catch(function(e){say('মোছা যায়নি: '+e.message)})}
 function draw(){
   effects();
   var T=D.teams||[],P=D.players||[],c=D.cur,mine=myTeam();
@@ -353,12 +376,12 @@ function mode(w){watching=w;try{localStorage.setItem('watch',w?'1':'0')}catch(e)
 if(location.hash==='#watch')mode(true);if(location.hash==='#join')mode(false);
 function watch(){mode(true);if(firebase.auth().currentUser)render();else join()}
 function owner(){mode(false);if(firebase.auth().currentUser)render();else join()}
-function inviteViewers(){location.href='https://wa.me/?text='+encodeURIComponent('ক্রিকেট নিলাম লাইভ দেখুন:\n'+location.origin+location.pathname+'#watch')}
+function inviteViewers(){location.href='https://wa.me/?text='+encodeURIComponent('ক্রিকেট নিলাম লাইভ দেখুন:\n'+location.origin+location.pathname+location.search+'#watch')}
 function join(){lm('ঢোকা হচ্ছে…');firebase.auth().signInAnonymously().then(function(){lm('')}).catch(function(e){lm('ঢোকা যায়নি: '+e.code)})}
 function pick(i){var t=(D.teams||[])[i];if(!t||myTeam()!==''||!confirm(t.name+' টিমের মালিক হিসেবে ঢুকবেন?'))return;
-  firebase.database().ref('auction/teams/'+i+'/uid').transaction(function(u){if(u)return;return uid},function(e,ok){say(e?'টিম নেওয়া যায়নি: '+e.message:ok?'টিম নেওয়া হয়েছে ✅':'এই টিম অন্য কেউ নিয়েছে')})}
+  firebase.database().ref(BASE+'/teams/'+i+'/uid').transaction(function(u){if(u)return;return uid},function(e,ok){say(e?'টিম নেওয়া যায়নি: '+e.message:ok?'টিম নেওয়া হয়েছে ✅':'এই টিম অন্য কেউ নিয়েছে')})}
 function release(i){var t=(D.teams||[])[i];if(!t||!confirm(t.name+' টিমের মালিক সরাবেন?'))return;change(function(d){var x=d.teams[i];if(!x||x.name!==t.name)return 'আবার চেষ্টা করুন';delete x.uid;return 'মালিক সরানো হয়েছে'})}
-function invite(){location.href='https://wa.me/?text='+encodeURIComponent('ক্রিকেট নিলামে আপনার টিম বেছে নিন (Chrome-এ খুলুন):\n'+location.origin+location.pathname+'#join')}
+function invite(){location.href='https://wa.me/?text='+encodeURIComponent('ক্রিকেট নিলামে আপনার টিম বেছে নিন (Chrome-এ খুলুন):\n'+location.origin+location.pathname+location.search+'#join')}
 function delTeam(i){var t=(D.teams||[])[i];if(!t)return;if(!confirm(t.name+' টিম মুছবেন? এই টিমের কেনা প্লেয়াররা আবার অবিক্রিত হবে।'))return;change(function(d){
   if(d.cur)return 'নিলাম চলাকালে মোছা যাবে না';
   var x=d.teams[i];if(!x||x.name!==t.name)return 'তালিকা বদলেছে, আবার চেষ্টা করুন';
@@ -440,7 +463,7 @@ function tab(n){document.querySelectorAll('.tab').forEach(function(e,i){e.hidden
 function cancel(){change(function(d){d.cur=null})}
 try{
   firebase.initializeApp({apiKey:'AIzaSyAiMQrGa5hnjfqmPg0WRMiLSfLFFah3id4',authDomain:'cricket--auction-16895.firebaseapp.com',projectId:'cricket--auction-16895',databaseURL:'https://cricket--auction-16895-default-rtdb.asia-southeast1.firebasedatabase.app'});
-  var db=firebase.database();ref=db.ref('auction');curRef=db.ref('auction/cur');
+  var db=firebase.database();ref=db.ref(BASE);curRef=db.ref(BASE+'/cur');
   db.ref('.info/serverTimeOffset').on('value',function(s){offset=s.val()||0});
   db.ref('.info/connected').on('value',function(s){say(s.val()?'লাইভ ✅':'সংযোগ হচ্ছে…')});
   firebase.auth().onAuthStateChanged(function(u){

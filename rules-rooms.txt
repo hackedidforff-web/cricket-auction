@@ -1,0 +1,44 @@
+{
+ "rules": {
+  "auction": {
+   ".read": "auth != null",
+   ".write": "auth != null && auth.token.email === 'admin@auction.com'",
+   "teams": {
+    "$t": {
+     "uid": {
+      ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('auction/teams/' + $t + '/name').exists()"
+     }
+    }
+   },
+   "cur": {
+    ".write": "auth != null && data.exists() && newData.exists() && newData.child('i').val() === data.child('i').val() && now <= data.child('end').val() && newData.child('end').val() <= now + 305000 && newData.child('bid').isNumber() && newData.child('bid').val() > data.child('bid').val() && newData.child('lead').isString() && root.child('auction/teams/' + newData.child('lead').val() + '/uid').val() === auth.uid && newData.child('bid').val() <= root.child('auction/teams/' + newData.child('lead').val() + '/left').val()"
+   }
+  },
+  "online": {
+   ".read": "auth != null && auth.token.email === 'admin@auction.com'",
+   "$u": {
+    ".write": "auth != null && auth.uid === $u"
+   }
+  },
+  "rooms": {
+   "$r": {
+    ".read": "auth != null",
+    ".write": "auth != null && auth.token.email === 'admin@auction.com'",
+    "teams": {
+     "$t": {
+      "uid": {
+       ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('rooms/' + $r + '/teams/' + $t + '/name').exists()"
+      }
+     }
+    },
+    "cur": {
+     ".write": "auth != null && data.exists() && newData.exists() && newData.child('i').val() === data.child('i').val() && now <= data.child('end').val() && newData.child('end').val() <= now + 305000 && newData.child('bid').isNumber() && newData.child('bid').val() > data.child('bid').val() && newData.child('lead').isString() && root.child('rooms/' + $r + '/teams/' + newData.child('lead').val() + '/uid').val() === auth.uid && newData.child('bid').val() <= root.child('rooms/' + $r + '/teams/' + newData.child('lead').val() + '/left').val()"
+    }
+   }
+  },
+  "roomlist": {
+   ".read": "auth != null",
+   ".write": "auth != null && auth.token.email === 'admin@auction.com'"
+  }
+ }
+}
